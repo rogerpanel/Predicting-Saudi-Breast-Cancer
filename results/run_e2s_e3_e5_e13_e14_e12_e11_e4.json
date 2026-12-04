@@ -1,0 +1,25 @@
+{
+  "stages": [
+    "e2s",
+    "e3",
+    "e5",
+    "e13",
+    "e14",
+    "e12",
+    "e11",
+    "e4"
+  ],
+  "seconds": 1750,
+  "seed": 20261017,
+  "versions": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.7.0",
+    "shap": "0.54.1",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "imblearn": "0.14.2"
+  }
+}
