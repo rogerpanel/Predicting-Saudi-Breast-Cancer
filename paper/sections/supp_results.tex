@@ -1,4 +1,4 @@
-\section{Results}\label{sec:results}
+\section{Supplementary Results}\label{sec:sresults}
 
 \subsection{Cohorts}
 After exclusions we analysed \NGradedTotal{} patients with a recorded grade in \NGradedCohorts{}
@@ -12,18 +12,7 @@ triple-negative BCCRC series, the Dammam Saudi series~\citep{kussaibi2021saudi} 
 25.3\%). Even so, the Dammam grade distribution (8.7/54.5/36.7\%) had more grade~2 and less grade~3
 than METABRIC.
 
-\begin{table}[htbp]\centering\small
-\caption{Characteristics of the open cohorts after harmonisation and of two published Saudi hospital
-series. Percentages are of patients with the variable recorded (missingness in
-\texttt{results/e1\_cohorts.csv}). MSK = MSK-2018; MBCP = MBCproject; Broad = Mexico and Vietnam;
-dev/ext/desc = development, external validation, descriptive. $^\dagger$Saudi nationals, King Fahd
-University Hospital, Dammam, 1998--2017~\citep{kussaibi2021saudi}. $^\ddagger$King Fahad Medical
-City, Riyadh, 2016--2019 (90.1\% Saudi nationals; 39.8\% stage IV)~\citep{durrani2025healthcare};
-receptor percentages recomputed from the published counts.}\label{tab:cohorts}
-\tabfit{\input{generated/tab_cohorts.tex}}
-\end{table}
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \adjustbox{max width=\linewidth}{\input{figures/fig_grade_pgf.tex}}
 \caption{Distribution of Nottingham grade by cohort (\%), with the published Saudi series below the
 dashed line ($^\dagger$\citealp{kussaibi2021saudi}; $^\ddagger$\citealp{durrani2025healthcare}).}\label{fig:grade}
@@ -39,14 +28,14 @@ the same in MSK-2018. In the multivariable proportional-odds model (\NOrdinal{} 
 Table~\ref{tab:shap}), ER positivity (odds ratio for higher grade \OrER, 95\% CI \OrERlo--\OrERhi) and
 lobular histology (\OrILC, \OrILClo--\OrILChi) remained the strongest independent factors.
 
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Scale-appropriate associations with bootstrap 95\% CIs and Benjamini--Hochberg-adjusted
 $p$ values. Binary variables are coded 1 = present/positive, so a negative $\tau_b$ for ER means
 ER-positive tumours tend to be lower grade.}\label{tab:assoc}
 \tabfit{\input{generated/tab_associations.tex}}
 \end{table}
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \adjustbox{max width=\linewidth}{\input{figures/fig_assoc_pgf.tex}}
 \caption{Associations involving grade in the two large cohorts (effect and bootstrap 95\% CI).}\label{fig:assoc}
 \end{figure}
@@ -75,22 +64,11 @@ The sample-size criteria were \SSMet: \SSRequired{} patients would be needed,
 against \SSAvailable{} available. The limiting factor was the grade~1 versus grade~2 comparison,
 which carries little predictive signal (Supplementary Table~\ref{tab:ss}).
 
-\begin{table}[htbp]\centering\small
-\caption{Internal validation in METABRIC (nested, \Repeats$\times$ repeated stratified \Folds-fold
-cross-validation; full feature set). One estimator is used throughout: every point estimate is
-the mean over repeats of the per-repeat value, and its 95\% CI is a patient-level bootstrap (\Boot{}
-resamples) of that mean, with the same resampled patients scored in every repeat. $\Delta$ is the
-paired difference in macro-AUC versus multinomial LR from the same bootstrap, so it equals the
-difference between the two macro-AUCs shown. ORC = ordinal c-index; QWK = quadratic-weighted
-$\kappa$.}\label{tab:internal}
-\tabfit{\input{generated/tab_internal.tex}}
-\end{table}
-
-\begin{figure*}[htbp]\centering
+\begin{figure}[H]\centering
 \resizebox{\linewidth}{!}{\input{figures/fig_ladder_pgf.tex}}
 \caption{Macro-averaged AUC (95\% CI) of the model ladder internally and in three external cohorts;
 dashed line = chance.}\label{fig:ladder}
-\end{figure*}
+\end{figure}
 
 \subsection{External and leave-one-dataset-out validation}
 When applied unchanged to new cohorts with the full feature set, the models reached macro-AUCs of
@@ -116,21 +94,13 @@ estimated from two cohorts. Discrimination in a new cohort is therefore expected
 \MetaCoreAucPiExcludesChance{} chance but may be clearly lower than in METABRIC, and the direction
 and size of miscalibration in a new cohort cannot be predicted.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{generated/fig_external_forest.pdf}
 \caption{External performance of the frozen METABRIC multinomial LR with the core feature set in
 five cohorts, and the random-effects summary (diamond: pooled estimate and 95\% CI; horizontal line:
 95\% prediction interval for a new cohort). Left: macro-AUC (dashed line = chance). Right:
 calibration intercept for grade~3 (dashed line = perfect; positive = grade~3 under-predicted).}\label{fig:forest}
 \end{figure}
-
-\begin{table}[htbp]\centering\small
-\caption{External validation of models developed in METABRIC and applied without refitting: the
-prevalence baseline, multinomial LR and XGBoost (all models in Supplementary
-Table~\ref{tab:extfull}). ORC = ordinal c-index. Calibration intercept and slope are for
-P(grade 3).}\label{tab:external}
-\tabfit{\input{generated/tab_external.tex}}
-\end{table}
 
 \subsection{Calibration, updating and clinical utility}
 Predictions were well calibrated internally (calibration slope \CalSlopeInt{} for LR and
@@ -150,27 +120,20 @@ treating all or no patients as grade~3 for threshold probabilities above about \
 internally and \DcaLoExt{} in MSK-2018, where the high prevalence of grade~3 makes ``treat all'' a
 strong alternative, and between \DcaLoDuke{} and \DcaHiDuke{} in Duke.
 
-\begin{figure*}[htbp]\centering
-\adjustbox{max width=\linewidth}{\input{figures/fig_caldca_pgf.tex}}
-\caption{Left: LOWESS calibration curves for P(grade 3) from multinomial LR, internally, externally
-(solid) and after a cross-fitted intercept update (dashed). Right: decision curves (solid = model;
-thin dashed = treat all, same colour; treat none = 0).}\label{fig:cal}
-\end{figure*}
-
 \subsection{Interpretability and clinical plausibility}
 The SHAP analysis ranked \ShapTop{} as the most important feature and \ShapSecond{} as the second
 (Figure~\ref{fig:shap}). \ShapAgree{} pre-specified directions were confirmed, with bootstrap
 intervals excluding zero (Table~\ref{tab:shap}), and all agreed in sign with the proportional-odds
 odds ratios. The model therefore uses the variables in the way a pathologist would expect.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \adjustbox{max width=\linewidth}{\input{figures/fig_shap_pgf.tex}}
 \caption{Global importance (mean $|$SHAP$|$) and direction (Spearman $\rho$ between feature value and
 SHAP value, bootstrap 95\% CI) for the grade-3 output of XGBoost in METABRIC. Beeswarm in
 Supplementary Figure~\ref{fig:beeswarm}.}\label{fig:shap}
 \end{figure}
 
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Clinical-plausibility check. ``Expected'' was pre-specified. Ordinal odds ratios are for
 higher grade from a complete-case proportional-odds model (bootstrap 95\% CI).}\label{tab:shap}
 \tabfit{\input{generated/tab_shap.tex}}
@@ -188,7 +151,7 @@ one record. The confidence interval excluded zero in \NLeakSig{} of the \NLeakRo
 The largest inflation, \LeakMaxInfl{} in macro-AUC (\LeakMaxInflLo{} to \LeakMaxInflHi), is larger
 than the entire gap between the baseline and the best correctly validated model.
 
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Leakage audit: identical models evaluated with the correct and a leaky protocol
 (\LeakRepeats$\times$ repeated 5-fold cross-validation; inflation with bootstrap 95\% CI, paired on
 patients). In the SMOTE rows the correct arm applies SMOTE inside each training fold with fixed
@@ -200,7 +163,7 @@ leakage); 1-NN = 1-nearest neighbour.}\label{tab:leak}
 \tabfit{\input{generated/tab_leakage.tex}}
 \end{table}
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \adjustbox{max width=\linewidth}{\input{figures/fig_leak_pgf.tex}}
 \caption{Apparent macro-AUC under the correct (blue) and leaky (orange) protocols.}\label{fig:leak}
 \end{figure}
@@ -212,14 +175,14 @@ In the \NDukeRad{} graded Duke patients, the clinical model reached a cross-vali
 (Table~\ref{tab:duke}, Figure~\ref{fig:duke}). Adding radiomics to the clinical variables therefore
 lowered performance, by \DukeFusDelta{} (\DukeFusDeltaLo{} to \DukeFusDeltaHi).
 
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Duke-Breast-Cancer-MRI: clinical, radiomics and fusion models (nested
 \RadRepeats$\times$\Folds-fold cross-validation; $L_2$-penalised multinomial LR; paired bootstrap
 $\Delta$ versus the clinical model).}\label{tab:duke}
 \tabfit{\input{generated/tab_duke_radiomics.tex}}
 \end{table}
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \adjustbox{max width=\linewidth}{\input{figures/fig_duke_pgf.tex}}
 \caption{Duke: discrimination of clinical, radiomics and fusion models (95\% CI); dashed = chance.}\label{fig:duke}
 \end{figure}
@@ -242,7 +205,7 @@ HER2-positive tumours, so the weighted sample is more varied in its predictors a
 The mean predicted probability of grade~3 was \PredGThreeMet\%, about \OverPredPP{} percentage
 points above the published Dammam figure.
 
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Re-weighting to published Saudi case-mix. ESS = effective sample size of the raking weights
 (first row of each block: patients with complete raking variables). Grade-3 CI: bootstrap with
 re-raking. Arrows: unweighted$\to$Saudi-weighted LR discrimination. $^\dagger$Dammam
@@ -254,13 +217,66 @@ contributes to the pooled estimate but not to raking.}\label{tab:transport}
 \tabfit{\input{generated/tab_transport.tex}}
 \end{table}
 
-\begin{figure}[htbp]\centering
-\adjustbox{max width=\linewidth}{\input{figures/fig_transport_pgf.tex}}
-\caption{Grade distributions implied by re-weighting the development and external cohorts to each
-Saudi anchor's case-mix, and the published Saudi distributions.}\label{fig:transport}
-\end{figure}
-
 \subsection{Sensitivity analysis}
 In the Ljubljana cohort (\NLj{} patients, grouped covariates and no receptor data), the best
 macro-AUC for ``degree of malignancy'' was \LjBest{} (Supplementary Table~\ref{tab:lj}). This
 confirms that discrimination drops when receptor status is not available.
+
+\subsection{Utility: imputing a missing grade}\label{sec:srutility}
+The survival analysis included \ImpN{} METABRIC patients with \ImpEvents{} deaths from breast cancer
+(median follow-up \ImpFollowUp{} years). With complete data the hazard ratios were \ImpFullHrGTwo{}
+for grade~2 and \ImpFullHrGThree{} (95\% CI \ImpFullHrGThreeLo--\ImpFullHrGThreeHi) for grade~3
+against grade~1, and Harrell's C was \ImpFullC. Supplementary Table~\ref{tab:impfull} and
+Supplementary Figure~\ref{fig:imp} give every scenario and both contrasts. Three points stand out.
+First, multiple imputation from the grade model's predicted probabilities (without the outcome)
+\ImpLrMiAttenuates{} the grade effect in every scenario (bias in the log hazard ratio for grade~3
+from \ImpNoOutcomeBiasMin{} to \ImpNoOutcomeBiasMax), and the attenuation grew with the share of
+masked grades. This is the known consequence of imputing a covariate without the outcome. Second,
+complete-case analysis was close to unbiased under every mechanism we simulated (largest absolute
+bias \ImpCcBiasAbsMaxMcarMar{} when masking was random or depended on covariates); this is expected,
+because masking did not depend on survival. Multiple imputation with the outcome was also close to
+unbiased (largest absolute bias \ImpMiOutBiasAbsMax) and had the smallest root-mean-square error in
+\ImpNBestMiOut{} of \ImpNScen{} scenarios. Third, coverage is high for every strategy because each
+estimate is compared with the full-data estimate from the same patients, not with a population
+value. The concordance of the survival model was almost unchanged by any strategy.
+
+\subsection{Exploratory analysis of grade 2}\label{sec:srgrade2}
+Of \GTwoN{} patients with histological grade~2 (\GTwoEvents{} events), \GTwoNHigh{}
+(\GTwoPctHigh\%) had a predicted probability of grade~3 at or above \GTwoCut. Their 10-year
+breast-cancer-specific survival was \GTwoBcssHigh\%, against \GTwoBcssLow\% for the other grade~2
+patients, \GOneBcss\% for grade~1 and \GThreeBcss\% for grade~3 (Supplementary
+Figure~\ref{fig:grade2km}). The hazard ratio was \GTwoHrUnadj{} (\GTwoHrUnadjLo--\GTwoHrUnadjHi)
+unadjusted, \GTwoHrNpi{} (\GTwoHrNpiLo--\GTwoHrNpiHi) after adjustment for tumour size and node
+stage, and \GTwoHrFull{} (\GTwoHrFullLo--\GTwoHrFullHi) after adjustment for all covariates of the
+survival model (Supplementary Table~\ref{tab:grade2}). The predicted probability is a function of
+those covariates, so the last result is expected: the split carries the prognostic information of
+receptor status, size and nodes, and no information beyond them.
+
+\subsection{Pooled development and internal--external cross-validation}\label{sec:sriecv}
+The model developed on two full-feature cohorts and tested on the third reached macro-AUCs of
+\IecvMetAuc{} (METABRIC held out), \IecvMskAuc{} (MSK-2018) and \IecvDukeAuc{} (Duke)
+(Supplementary Table~\ref{tab:iecv}). Compared with the frozen METABRIC-only model in the same
+patients, the difference was \IecvMskDelta{} (\IecvMskDeltaLo{} to \IecvMskDeltaHi) in MSK-2018 and
+\IecvDukeDelta{} (\IecvDukeDeltaLo{} to \IecvDukeDeltaHi) in Duke, so pooling brought no gain in
+discrimination. Calibration-in-the-large in the held-out cohort remained poor (grade-3 intercepts
+\IecvMetCalInt, \IecvMskCalInt{} and \IecvDukeCalInt), because the average of two cohorts'
+intercepts does not predict the third cohort's grade mix. The pooled macro-AUC was \IecvPoolAuc{}
+with a 95\% prediction interval of \IecvPoolAucPiLo--\IecvPoolAucPiHi. The sample-size criteria
+were \SSPooledMet{} for the pooled data either (\SSPooledRequired{} patients required for
+\SSPooledParams{} parameters; \SSPooledAvailable{} available; Supplementary
+Table~\ref{tab:sspooled}).
+
+\subsection{Transport: sensitivity analyses}\label{sec:srtransport}
+Supplementary Table~\ref{tab:psa} gives the re-weighted and predicted grade-3 shares for
+\NPsaAnchors{} published series (\NPsaAnchorsNew{} added in this analysis), with intervals from
+\PsaDraws{} draws of the published margins. For METABRIC under the Dammam profile the re-weighted
+grade-3 share was \PsaDamRw\% (\PsaDamRwLo--\PsaDamRwHi\%) against \PsaDamPub\% published, a
+difference of \PsaDamGap{} points (\PsaDamGapLo{} to \PsaDamGapHi); under the Riyadh profile it was
+\PsaRiyRw\% (\PsaRiyRwLo--\PsaRiyRwHi\%) against \PsaRiyPub\% (\PsaRiyGap{} points, \PsaRiyGapLo{}
+to \PsaRiyGapHi). Re-weighting to the joint hormone receptor by HER2 distribution in place of the
+three receptor margins gave \PsaDamSubRw\% (\PsaDamSubRwLo--\PsaDamSubRwHi\%) for METABRIC under the
+Dammam profile, and changed the re-weighted grade-3 share by at most \SubtypeMaxDiff{} points
+across the \NSubtypeAnchors{} series that report subtypes. With the added series, the pooled
+published grade-3 share was \PoolSaudiExt\% (\PoolSaudiExtLo--\PoolSaudiExtHi\%; \PoolSaudiExtK{}
+Saudi series, \PoolSaudiExtN{} patients) and \PoolGulfExt\% (\PoolGulfExtLo--\PoolGulfExtHi\%) when
+the series from the United Arab Emirates was included.

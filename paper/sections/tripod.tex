@@ -9,53 +9,53 @@ Item & Topic & D/E & Location in this paper \\
 1 & Title & D;E & Title: prediction of grade, development and external validation, open data \\
 2 & Abstract & D;E & Structured abstract (TRIPOD+AI for Abstracts items) \\
 3a & Background: healthcare context & D;E & Introduction, paragraphs 1 and 3 \\
-3b & Background: target population and intended use & D;E & Introduction, paragraph 1 (baseline for image models, registry imputation, quality assurance); Discussion, \emph{Implications} \\
+3b & Background: target population and intended use & D;E & Introduction; Discussion, \emph{Implications} \\
 3c & Background: known biases/inequalities & D;E & Introduction, paragraph 3 (Saudi/Gulf case-mix, absence of open regional data) \\
-4 & Objectives & D;E & Introduction, \emph{Contributions} \\
-5a & Data sources & D;E & Methods, \emph{Data sources}; Table~\ref{tab:cohorts} \\
-5b & Dates of data collection & D;E & Methods, \emph{Data sources}; Supplementary Table~\ref{tab:flow}; Data availability (download date and checksums) \\
-6a & Setting and centres & D;E & Methods, \emph{Data sources} \\
-6b & Eligibility criteria & D;E & Methods, \emph{Harmonisation} (rules i--iv) \\
+4 & Objectives & D;E & Introduction, final paragraph \\
+5a & Data sources & D;E & Methods, \emph{Design and data}; Supplementary Methods~\ref{sec:smdata}; Table~\ref{tab:cohorts} \\
+5b & Dates of data collection & D;E & Supplementary Methods~\ref{sec:smdata}; Supplementary Table~\ref{tab:flow}; Data availability (download date and checksums) \\
+6a & Setting and centres & D;E & Supplementary Methods~\ref{sec:smdata} \\
+6b & Eligibility criteria & D;E & Methods, \emph{Design and data}; Supplementary Methods~\ref{sec:smharm} (rules i--iv) \\
 6c & Treatments received & D;E & Not applicable at diagnosis (grade is a baseline characteristic); Limitations \\
-7 & Data preparation & D;E & Methods, \emph{Harmonisation}; repository \texttt{harmonise.py} \\
-8a & Outcome definition & D;E & Methods, \emph{Outcome}: invasive Nottingham grade 1--3; grade 3 vs 1--2 \\
+7 & Data preparation & D;E & Supplementary Methods~\ref{sec:smharm}; repository \texttt{harmonise.py} \\
+8a & Outcome definition & D;E & Methods, \emph{Outcome and predictors}: invasive Nottingham grade 1--3; grade 3 vs 1--2 \\
 8b & Outcome assessment & D;E & Assigned by pathologists at each source; differences discussed under Limitations \\
 8c & Blinding of outcome assessment & D;E & Not applicable (retrospective records); Limitations \\
-9a & Choice of predictors & D & Methods, \emph{Outcome, predictors and feature sets} \\
-9b & Predictor definitions & D;E & Methods, \emph{Harmonisation}; repository code \\
+9a & Choice of predictors & D & Methods, \emph{Outcome and predictors}; Supplementary Methods~\ref{sec:smoutcome} \\
+9b & Predictor definitions & D;E & Supplementary Methods~\ref{sec:smharm}; repository code \\
 9c & Blinding of predictor assessment & D;E & Not applicable (routine records); leakage quarantine \\
-10 & Sample size & D;E & Methods, \emph{Sample size}; Supplementary Table~\ref{tab:ss} \\
-11 & Missing data & D;E & Methods, \emph{Missing data}; Supplementary Table~\ref{tab:mi} \\
-12a & Data use (development/evaluation) & D;E & Methods, \emph{Validation}; Figure~\ref{fig:framework} \\
-12b & Pre-processing & D & Methods, \emph{Model development} (in-fold imputation and scaling) \\
-12c & Model type and building & D & Methods, \emph{Model development} \\
-12d & Heterogeneity across clusters & D;E & LODO validation; cohort-level results (Tables~\ref{tab:external}, \ref{tab:lodo}) \\
-12e & Performance measures & D;E & Methods, \emph{Performance measures} \\
-12f & Model updating & E & Methods, \emph{Performance measures} (intercept update) \\
+10 & Sample size & D;E & Methods, \emph{Models}; Supplementary Methods~\ref{sec:smmodel}; Supplementary Tables~\ref{tab:ss}, \ref{tab:sspooled} \\
+11 & Missing data & D;E & Methods, \emph{Models}; Supplementary Methods~\ref{sec:smmodel}; Supplementary Table~\ref{tab:mi} \\
+12a & Data use (development/evaluation) & D;E & Methods, \emph{Validation and performance}; Supplementary Figure~\ref{fig:framework} \\
+12b & Pre-processing & D & Methods, \emph{Models}; Supplementary Methods~\ref{sec:smmodel} (in-fold imputation and scaling) \\
+12c & Model type and building & D & Methods, \emph{Models}; Supplementary Methods~\ref{sec:smmodel} \\
+12d & Heterogeneity across clusters & D;E & Cohort-level results, random-effects meta-analysis and internal--external cross-validation (Table~\ref{tab:external}; Supplementary Tables~\ref{tab:lodo}, \ref{tab:meta}, \ref{tab:iecv}) \\
+12e & Performance measures & D;E & Methods, \emph{Validation and performance}; Supplementary Methods~\ref{sec:smperf} \\
+12f & Model updating & E & Methods, \emph{Validation and performance} (intercept update); Supplementary Methods~\ref{sec:smperf} \\
 12g & Comparison with other models & D;E & Model ladder; paired $\Delta$ vs LR (Table~\ref{tab:internal}) \\
-13 & Class imbalance & D;E & Methods, \emph{Model development} (no resampling; prevalence-adjusted rule) \\
+13 & Class imbalance & D;E & Methods, \emph{Models} (no resampling); Supplementary Methods~\ref{sec:smmodel} \\
 14 & Fairness & D;E & Results by country/cohort; Saudi transport (Section~\ref{sec:transport}) \\
 15 & Model output & D & Probabilities for each grade \\
-16 & Training versus evaluation differences & D;E & Methods, \emph{Validation}; frozen external models \\
+16 & Training versus evaluation differences & D;E & Methods, \emph{Validation and performance}; frozen external models \\
 17 & Ethical approval & D;E & Declarations \\
 18a & Funding & D;E & Declarations \\
 18b & Conflicts of interest & D;E & Declarations \\
-18c & Protocol & D;E & No protocol was published; the analysis settings are in \texttt{configs/experiment.yaml} (repository); Methods, \emph{Study design} \\
+18c & Protocol & D;E & No protocol was published; the analysis settings are in \texttt{configs/experiment.yaml} (repository); Methods, \emph{Design and data} \\
 18d & Registration & D;E & Not registered (secondary analysis of open data); Declarations \\
 18e & Data sharing & D;E & Data availability \\
 18f & Code sharing & D;E & Code availability \\
 19 & Patient and public involvement & D;E & \emph{Patient and public involvement} statement (none), after the main text \\
 20a & Participant flow & D;E & Supplementary Table~\ref{tab:flow} \\
-20b & Participant characteristics & D;E & Table~\ref{tab:cohorts}; Figure~\ref{fig:grade} \\
-20c & Comparison of development and evaluation data & E & Table~\ref{tab:cohorts}; Results, \emph{Cohorts} \\
+20b & Participant characteristics & D;E & Table~\ref{tab:cohorts}; Supplementary Figure~\ref{fig:grade} \\
+20c & Comparison of development and evaluation data & E & Table~\ref{tab:cohorts}; Results, first paragraph \\
 21 & Number of participants and outcome events & D;E & Tables~\ref{tab:cohorts}, \ref{tab:internal}, \ref{tab:external} \\
 22 & Full model specification & D & Coefficients, intercepts and training prevalence of the multinomial LR (Supplementary Tables~\ref{tab:coef}, \ref{tab:coefcore}) and the proportional-odds model (Supplementary Table~\ref{tab:coeford}); the same values as \texttt{results/e11\_lr\_coefficients.csv} and the calculators in \texttt{tools/} (repository) \\
-23a & Performance with CIs & D;E & Tables~\ref{tab:internal}, \ref{tab:external}; Figure~\ref{fig:ladder} \\
-23b & Performance in subgroups & D;E & By cohort/country; Saudi-weighted performance (Table~\ref{tab:transport}) \\
+23a & Performance with CIs & D;E & Tables~\ref{tab:internal}, \ref{tab:external}; Supplementary Figure~\ref{fig:ladder} \\
+23b & Performance in subgroups & D;E & By cohort/country; Saudi-weighted performance (Supplementary Table~\ref{tab:transport}) \\
 24 & Model updating results & E & Figure~\ref{fig:cal}; Supplementary Table~\ref{tab:cal} \\
-25 & Interpretation & D;E & Discussion, \emph{Principal findings} \\
-26 & Limitations & D;E & Discussion, \emph{Strengths and limitations} \\
-27a & Usability: handling poor-quality or missing input & D & Methods, \emph{Missing data}; Discussion \\
-27b & Usability: user interaction and expertise & D & Discussion, \emph{Implications} \\
-27c & Next steps and generalisability & D;E & Discussion, \emph{Implications and next steps} \\
+25 & Interpretation & D;E & Discussion, first two paragraphs \\
+26 & Limitations & D;E & Discussion, \emph{Limitations} paragraph \\
+27a & Usability: handling poor-quality or missing input & D & Supplementary Methods~\ref{sec:smmodel} (missing predictors are imputed inside the pipeline); Discussion \\
+27b & Usability: user interaction and expertise & D & Discussion, final paragraphs; calculator in the repository \\
+27c & Next steps and generalisability & D;E & Discussion, final paragraphs \\
 \end{longtable}

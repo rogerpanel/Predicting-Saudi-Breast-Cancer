@@ -1,10 +1,10 @@
-\section{Methods}\label{sec:methods}
+\section{Supplementary Methods}\label{sec:smethods}
 
-\subsection{Study design and reporting}
+\subsection{Study design and reporting}\label{sec:smdesign}
 This is a secondary analysis of de-identified, publicly released data. We report the prediction
 analysis according to TRIPOD+AI~\citep{collins2024tripodai} and the descriptive analysis according to
-STROBE~\citep{vonelm2007strobe}; the completed TRIPOD+AI checklist is in Supplementary
-Table~\ref{tab:tripod}. Figure~\ref{fig:framework} shows the study framework in three lanes: data
+STROBE~\citep{vonelm2007strobe}; the completed checklists are in Supplementary
+Tables~\ref{tab:tripod} and~\ref{tab:strobe}. Figure~\ref{fig:framework} shows the study framework in three lanes: data
 preparation (A), model development and validation (B), and the checks that test the results (C).
 Before the main experiments we fixed the feature sets, models, metrics, expected directions of
 effect and re-weighting targets in a configuration file (\texttt{configs/experiment.yaml}; random seed
@@ -12,7 +12,7 @@ effect and re-weighting targets in a configuration file (\texttt{configs/experim
 first complete analysis, so this ordering cannot be verified independently. All tables, figures
 and numbers in this paper are generated directly from the results files by code.
 
-\begin{figure*}[t]\centering
+\begin{figure}[H]\centering
 \resizebox{\linewidth}{!}{\input{figures/fig_framework.tex}}
 \caption{Study framework. \textbf{A}, open data are downloaded with checksums and mapped to one row
 per patient under four harmonisation rules; variables that contain grade are set aside.
@@ -21,9 +21,9 @@ developed in METABRIC with nested cross-validation, then frozen and validated in
 cohorts and across datasets. \textbf{C}, the results are checked for leakage and clinical
 plausibility, extended with MRI radiomics in the Duke cohort, and transported to published Saudi
 case-mix. E1--E10 are the experiment stages in the code repository.}\label{fig:framework}
-\end{figure*}
+\end{figure}
 
-\subsection{Data sources}
+\subsection{Data sources}\label{sec:smdata}
 All data were downloaded without registration from the cBioPortal data
 hub~\citep{cerami2012cbio,gao2013cbio}, The Cancer Imaging Archive (TCIA) and the UCI Machine Learning
 Repository. A download script records a SHA-256 checksum for every file, so any later change by a data
@@ -56,9 +56,9 @@ patients with a ``degree of malignancy'' of 1--3 and grouped covariates.
 \end{itemize}
 We found no openly available, grade-labelled patient-level cohort from Saudi Arabia or the Gulf.
 Saudi data therefore enter the study only as published summary figures
-(Section~\ref{sec:transport}).
+(Section~\ref{sec:smtransport}).
 
-\subsection{Harmonisation to a common data model}
+\subsection{Harmonisation to a common data model}\label{sec:smharm}
 We mapped every source to one row per patient with the following variables: age in years,
 post-menopausal status, ER, PR and HER2 status (positive or negative; equivocal results treated as
 missing), histological type (ductal/no special type, lobular, mixed ductal--lobular, other special
@@ -70,7 +70,7 @@ node, including micrometastasis, versus none). Four rules prevented common data-
 patient had several sequenced samples (MSK-2018), we kept the diagnosis-time record once.
 Supplementary Table~\ref{tab:flow} shows the participant flow.
 
-\subsection{Outcome, predictors and feature sets}
+\subsection{Outcome, predictors and feature sets}\label{sec:smoutcome}
 The primary outcome was grade in three classes; the main secondary outcome was grade~3 versus
 grades 1--2. We used two pre-specified feature sets. The \emph{full} set (age, menopausal status,
 ER, PR, HER2, histology, T category and nodal status) was available in METABRIC, MSK-2018 and Duke.
@@ -79,7 +79,7 @@ Variables that contain grade by construction---the Nottingham Prognostic Index a
 Nottingham component scores---and stage were never used as predictors; they appear only in the
 leakage audit. A unit test stops the analysis if any of them enters a feature set.
 
-\subsection{Descriptive and association statistics}
+\subsection{Descriptive and association statistics}\label{sec:smassoc}
 We matched each association measure to the type of variable: Kendall's $\tau_b$ for grade against
 binary or ordinal variables, bias-corrected Cram\'er's $V$~\citep{bergsma2013cramer} for histological
 type, and Spearman's $\rho$ with the Kruskal--Wallis $\varepsilon^2$ for age. Every estimate has a
@@ -88,7 +88,7 @@ bootstrap 95\% confidence interval (\Boot{} resamples), and $p$ values were adju
 describe which tumours tend to be high grade; they do not imply causation. A proportional-odds
 (ordinal logistic) model fitted to complete cases in METABRIC summarises the associations jointly.
 
-\subsection{Model development}
+\subsection{Model development}\label{sec:smmodel}
 We compared seven models of increasing flexibility: a baseline that predicts the class prevalences,
 multinomial logistic regression (LR) with an $L_2$ penalty, proportional-odds logistic regression,
 $k$-nearest neighbours, random forest, XGBoost~\citep{chen2016xgboost} and
@@ -127,7 +127,7 @@ difference between apparent and adjusted $R^2$ ($\delta$=0.05) for every pairwis
 \SSParams{} predictor parameters, and precise estimation of each grade's prevalence ($\pm$0.05). The
 expected pairwise $R^2$ values came from out-of-fold LR predictions, which are not optimistic.
 
-\subsection{Validation}
+\subsection{Validation}\label{sec:smval}
 Internal validation used nested, stratified \Folds-fold cross-validation in METABRIC, repeated
 \Repeats{} times. For every measure the point estimate is the mean over the repeats. Its 95\%
 confidence interval comes from a patient-level bootstrap (\Boot{} resamples) in which the same
@@ -150,7 +150,7 @@ used the Hartung--Knapp method~\citep{hartung2001hk}. We report the 95\% predict
 describes the performance expected in a new cohort~\citep{riley2011pi}; it cannot be estimated from
 two cohorts.
 
-\subsection{Performance measures}
+\subsection{Performance measures}\label{sec:smperf}
 We measured discrimination with two co-primary measures: the macro-averaged one-versus-rest AUC
 and the ordinal c-index (ORC)~\citep{vancalster2012orc}, which is the average, over the three pairs
 of grades, of the probability that a patient with the higher grade has the higher expected predicted
@@ -168,7 +168,7 @@ each external cohort we tested a simple model update: re-estimating only the int
 over two halves of the cohort. This separates miscalibration caused by a different grade prevalence
 from miscalibration of the predictor effects~\citep{riley2024evalpart2}.
 
-\subsection{Leakage audit}
+\subsection{Leakage audit}\label{sec:smleak}
 We compared the correct protocol with four common shortcuts on the same patients and
 models~\citep{kapoor2023leakage}: (a) adding the Nottingham Prognostic Index, which includes grade,
 as a predictor; (b) imputing and oversampling with SMOTE~\citep{chawla2002smote} on the whole dataset
@@ -187,7 +187,7 @@ bootstrap 95\% confidence interval (\Boot{} resamples): paired on patients in (a
 cluster bootstrap of patients in (d), and unpaired in (b), where the two arms score different
 records.
 
-\subsection{Interpretability and clinical plausibility}
+\subsection{Interpretability and clinical plausibility}\label{sec:smshap}
 We computed TreeSHAP values for the grade-3 output of XGBoost~\citep{lundberg2017shap,lundberg2020tree}.
 Before the analysis we wrote down the expected direction of effect for seven features: ER-negative,
 PR-negative, HER2-positive, larger tumours, node-positive disease, younger age and non-lobular
@@ -195,14 +195,14 @@ histology should all be associated with higher grade. A direction was counted as
 bootstrap interval of the Spearman correlation between a feature's value and its SHAP value excluded
 zero in the expected direction.
 
-\subsection{Imaging extension: MRI radiomics in Duke}
+\subsection{Imaging extension: MRI radiomics in Duke}\label{sec:smduke}
 In the graded Duke patients we compared three penalised multinomial LR models using nested
 cross-validation (\Repeats{} repeats of \Folds{} folds): the clinical full set, the 529 pre-computed
 dynamic contrast-enhanced MRI features~\citep{saha2018duke}, and both combined. The penalty was tuned
 in an inner 3-fold loop. The value added by radiomics was the paired-bootstrap difference in
 macro-AUC compared with the clinical model.
 
-\subsection{Utility: imputing a missing grade in a survival analysis}\label{sec:utility}
+\subsection{Utility: imputing a missing grade in a survival analysis}\label{sec:smutility}
 The use most often proposed for a model of this kind is to fill in a grade that is missing from a
 registry or trial record. We tested this in METABRIC, where grade and long-term outcome are both
 known. The analysis population was every METABRIC patient with a recorded grade, complete values of
@@ -233,7 +233,7 @@ masked grade, how often the Nottingham Prognostic Index group (good, moderate,
 poor)~\citep{galea1992npi} computed with the imputed grade matched the true group (agreement and
 quadratic-weighted $\kappa$).
 
-\subsection{Exploratory: re-stratifying grade 2}\label{sec:grade2}
+\subsection{Exploratory: re-stratifying grade 2}\label{sec:smgrade2}
 Grade~2 is prognostically mixed, and gene-expression grade divides it into low- and high-risk
 groups~\citep{sotiriou2006ggi}. As an exploratory analysis we asked whether the routine-variable
 model does something similar. METABRIC patients with histological grade~2 were divided by their
@@ -243,7 +243,7 @@ analyses. We compared BCSS with Kaplan--Meier curves and Cox hazard ratios, unad
 the components of the Nottingham Prognostic Index other than grade (tumour size and node stage), and
 adjusted for all the covariates of the survival model above.
 
-\subsection{Pooled development with internal--external cross-validation}\label{sec:iecv}
+\subsection{Pooled development with internal--external cross-validation}\label{sec:smiecv}
 Because the sample-size criteria were not met in METABRIC alone, we also developed LR on the three
 cohorts with the full feature set (METABRIC, MSK-2018 and Duke) with a separate intercept for each
 cohort, and assessed it by internal--external cross-validation~\citep{steyerberg2016validation,debray2013iecv}:
@@ -252,7 +252,7 @@ patient-weighted average of the two development intercepts. We compared its held
 with that of the frozen METABRIC-only model in the same patients, pooled the three held-out
 estimates as above, and repeated the sample-size calculation for the pooled data.
 
-\subsection{Transport to Saudi case-mix}\label{sec:transport}
+\subsection{Transport to Saudi case-mix}\label{sec:smtransport}
 Without Saudi patient data, we asked a narrower question: what grade distribution, and what model
 predictions, would the Western cohorts show if their patients had the receptor, histology and age
 profile reported in published Saudi series? We re-weighted the METABRIC, MSK-2018 and Duke patients by
@@ -271,21 +271,31 @@ of the weights, and the weighted mean predicted probabilities. We pooled the pub
 proportions with a DerSimonian--Laird random-effects model on the logit scale, using every series that
 reports grade for invasive cancer only~\citep{kussaibi2021saudi,durrani2025healthcare,albasri2014madinah};
 a sensitivity analysis also included a small series that grades all lesions~\citep{alamri2024najran}.
-Two further analyses address the weaknesses of re-weighting to published margins. First, the
-published percentages are estimates from a few hundred patients. In a probabilistic sensitivity
-analysis we drew each target margin from the Beta (or Dirichlet) distribution implied by its
-published counts, and the share aged $\le$50 years from a uniform distribution between \AgeSensLo\%
-and \AgeSensHi\% when it was not reported, re-weighted the cohort and repeated this \PsaDraws{}
-times. Second, separate margins for ER, PR and HER2 ignore how the receptors occur together; where a
-series reported molecular subtypes we also re-weighted to the joint subtype distribution.
+Three further analyses, added after the main experiments, address the weaknesses of re-weighting to
+published margins; the primary analysis above was left unchanged. First, the published percentages
+are estimates from a few hundred patients. In a probabilistic sensitivity analysis we drew each
+target margin from the Beta (or Dirichlet) distribution implied by its published counts (counts plus
+one half), and the share aged $\le$50 years from a uniform distribution between \AgeSensLo\% and
+\AgeSensHi\% when it was not reported, re-weighted the cohort, and repeated this \PsaDraws{} times;
+the published grade-3 share was drawn in the same way, so that the difference between the published
+and the re-weighted share has an interval. These intervals describe uncertainty in the published
+figures, not sampling variation in the open cohort. Second, separate margins for ER, PR and HER2
+ignore how the receptors occur together. Where a series reported molecular subtypes that define a
+cross-classification of hormone receptor status (ER or PR positive) by HER2, we also re-weighted to
+that joint distribution in place of the three margins. Third, we searched Europe PMC and PubMed
+Central for further Saudi and Gulf series that report invasive grade with receptor status, and
+re-weighted to each of them with the same method, using the age cut-off that the series
+reports~\citep{alshamsan2022obesity,aamir2026subtypes,elkum2025subtypes,masuadi2026uae,mohammed2026styk1}.
+Series that include in-situ disease were not used. Values for the added series were transcribed
+once from the open-access full text and await an independent second transcription.
 This analysis shows how much of the difference in grade can be explained by measured case-mix; it
 cannot capture local grading practice or unmeasured differences.
 
-\subsection{Software and reproducibility}
+\subsection{Software and reproducibility}\label{sec:smsoft}
 We used Python 3.13 with scikit-learn 1.9.1, imbalanced-learn 0.14.2, XGBoost 3.4.1, LightGBM 4.7.0,
 SHAP 0.54.1 and statsmodels 0.15.0 (versions are pinned in the repository). A single command
 (\texttt{make all}) downloads and checks the data, runs the unit tests that enforce the harmonisation
-and leakage rules, runs experiments E1--E10 and regenerates every table, figure and number in the
+and leakage rules, runs experiment stages E1--E14 and regenerates every table, figure and number in the
 paper. The analysis code was written with the assistance of a generative AI coding tool (Claude Code,
 Anthropic), reviewed by the authors, and is guarded by unit tests that enforce the harmonisation and
 leakage rules.

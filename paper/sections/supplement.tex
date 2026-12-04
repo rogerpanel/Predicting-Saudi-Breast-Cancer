@@ -65,7 +65,7 @@ prediction interval describes a new cohort and needs at least three cohorts.}\la
 
 \begin{table}[H]\centering\small
 \caption{Multinomial recalibration (Van Hoorde et al.): intercepts with slopes fixed at one, and
-slopes from the full recalibration model, for grade~2 and grade~3 against grade~1. Perfect
+slopes from the recalibration model with one slope per linear predictor (cross-terms fixed at zero, because the two linear predictors are strongly correlated), for grade~2 and grade~3 against grade~1. Perfect
 calibration gives intercepts of 0 and slopes of 1. Internal values are means over repeats.}\label{tab:mcal}
 \input{generated/tab_mcal.tex}
 \end{table}
@@ -106,6 +106,69 @@ positive coefficient means higher grade.}\label{tab:coeford}
 feature value.}\label{fig:beeswarm}
 \end{figure}
 
+\begin{table}[H]\centering\small
+\caption{Utility of grade imputation, all scenarios: Cox model of breast-cancer-specific survival in
+METABRIC (\ImpN{} patients, \ImpEvents{} events) after masking grade, \ImpReps{} repetitions per
+scenario. Bias is the mean difference in the log hazard ratio from the full-data estimate (MCSE =
+Monte-Carlo standard error); HR ratio = exp(bias); coverage = share of 95\% confidence intervals
+containing the full-data estimate. MCAR, MAR, MNAR = missing completely at random, at random, not
+at random; MI = multiple imputation ($m$ = \ImpM); NPI = Nottingham Prognostic Index, agreement
+among patients with a masked grade.}\label{tab:impfull}
+\tabfit{\input{generated/tab_imputation_full.tex}}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{generated/fig_imputation.pdf}
+\caption{Bias in the log hazard ratios of grade after masking grade, by strategy and
+scenario.}\label{fig:imp}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Exploratory analysis: breast-cancer-specific survival of METABRIC patients with histological
+grade~2 (\GTwoN{} patients, \GTwoEvents{} events) according to the out-of-fold predicted probability
+of grade~3 from the routine-variable model (high: at or above \GTwoCut; \GTwoNHigh{} patients). Cox
+hazard ratios.}\label{tab:grade2}
+\input{generated/tab_grade2.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\linewidth]{generated/fig_grade2_km.pdf}
+\caption{Kaplan--Meier curves of breast-cancer-specific survival for grade~2 patients divided by the
+predicted probability of grade~3, with histological grades 1 and 3 for reference
+(exploratory).}\label{fig:grade2km}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Pooled development with cohort-specific intercepts, assessed by internal--external
+cross-validation: multinomial LR developed on two full-feature cohorts and tested on the third,
+compared with the frozen METABRIC-only model in the same patients. $\Delta$ = paired bootstrap
+difference in macro-AUC (pooled minus METABRIC-only). Calibration intercept and slope are for
+P(grade 3).}\label{tab:iecv}
+\tabfit{\input{generated/tab_iecv.tex}}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Minimum sample size for developing the multinomial model on the three pooled full-feature
+cohorts (Riley criteria for each pairwise sub-model, with two extra parameters for the cohort
+intercepts).}\label{tab:sspooled}
+\tabfit{\input{generated/tab_samplesize_pooled.tex}}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Transport sensitivity analysis: grade-3 share (\%) of each open cohort after re-weighting to
+published Saudi and Gulf series, with the published margins drawn from their sampling distributions
+(\PsaDraws{} draws; 95\% interval of the draws, which reflects uncertainty in the published figures
+only). Raking used the ER, PR and HER2 margins, or the joint hormone receptor $\times$ HER2 subtype
+where a series reports it, together with histological type and age where reported. Predicted = mean
+predicted probability of grade~3 from the METABRIC LR model under the same weights. ESS = effective
+sample size. The first two series are the primary anchors; the others were added in the sensitivity
+analysis and their values await a second independent transcription.}\label{tab:psa}
+\tabfit{\input{generated/tab_psa.tex}}
+\end{table}
+
+\clearpage
+\section{Reporting checklists}\label{sec:checklists}
 \small
 \input{sections/tripod.tex}
+\input{sections/strobe.tex}
 \normalsize

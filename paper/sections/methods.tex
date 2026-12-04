@@ -1,0 +1,91 @@
+\section{Methods}\label{sec:methods}
+
+\subsection{Design and data}
+This is a secondary analysis of de-identified public data, reported according to
+TRIPOD+AI~\citep{collins2024tripodai} and STROBE~\citep{vonelm2007strobe} (checklists, full methods
+and the study framework are in the Supplementary Material). The analysis settings were fixed in a
+configuration file before the main experiments; the study was not prospectively registered. We used
+every open cohort we found with patient-level grade: METABRIC (UK and Canada;
+development)~\citep{curtis2012metabric,pereira2016metabric}; MSK-2018~\citep{razavi2018msk} and
+Duke-Breast-Cancer-MRI~\citep{saha2018duke} (USA; external validation with all predictors);
+MBCproject~\citep{jain2023mbcproject}, Sanger~\citep{stephens2012sanger} and
+Broad (Mexico and Vietnam)~\citep{banerji2012broad} (external validation with a reduced predictor
+set); and two cohorts used only for description~\citep{shah2012bccrc,tcga2012brca}. Data came from
+cBioPortal~\citep{cerami2012cbio,gao2013cbio} and The Cancer Imaging Archive, with a checksum
+recorded for every file. Each source was mapped to one row per patient. In-situ disease and men were
+excluded, lobular carcinoma was never merged with ductal carcinoma, and only invasive Nottingham
+grade 1--3 counted as the outcome (Supplementary Table~\ref{tab:flow}).
+
+\subsection{Outcome and predictors}
+The outcome was grade in three classes. The full predictor set was age, menopausal status, ER, PR,
+HER2, histological type, T category and nodal status; the core set (age, ER, PR, HER2 and histology)
+was available in every external cohort. Variables that contain grade (the Nottingham Prognostic
+Index and the Nottingham component scores), stage and survival outcomes were never predictors; a
+unit test enforces this.
+
+\subsection{Models}
+We compared a prevalence baseline, multinomial logistic regression (LR) with an $L_2$ penalty,
+proportional-odds regression, $k$-nearest neighbours, random forest, XGBoost~\citep{chen2016xgboost}
+and LightGBM~\citep{ke2017lightgbm}. Chained-equation imputation~\citep{vanbuuren2011mice},
+standardisation and the model formed one pipeline that was fitted on training data only, and
+hyper-parameters were tuned in an inner cross-validation. Classes were not
+rebalanced~\citep{vandengoorbergh2022imbalance}. The required sample size was calculated with the
+criteria of Riley et al.\ for multinomial models~\citep{riley2020samplesize,pate2023multinomial}. The
+fitted LR model is published in full (Supplementary Table~\ref{tab:coef}), with a calculator.
+
+\subsection{Validation and performance}
+Internal validation used nested \Folds-fold cross-validation in METABRIC, repeated \Repeats{} times.
+Point estimates are means over repeats; confidence intervals and paired differences from LR come
+from one patient-level bootstrap (\Boot{} resamples) applied within every repeat. Each model was
+then fitted on all of METABRIC, frozen and applied unchanged to the external cohorts. Discrimination
+was measured with the macro-averaged one-versus-rest AUC and the ordinal c-index
+(ORC)~\citep{vancalster2012orc}. Calibration was measured with the intercept and slope for grade~3
+against grades 1--2, smoothed curves~\citep{vancalster2019calibration} and multinomial
+recalibration~\citep{vanhoorde2014multinomial}; clinical utility with decision
+curves~\citep{vickers2006dca}. In each external cohort we tested an update of the intercept alone,
+cross-fitted in two halves. External estimates were pooled across cohorts by random-effects
+meta-analysis with 95\% prediction intervals~\citep{debray2017metaguide,riley2011pi}. Because the
+sample size was insufficient in METABRIC alone, we also developed LR on the three full-predictor
+cohorts with cohort-specific intercepts and assessed it by internal--external
+cross-validation~\citep{steyerberg2016validation,debray2013iecv}. Sensitivity analyses covered
+multiple imputation, complete cases, leave-one-dataset-out validation and 529 MRI radiomic features
+in Duke (Supplementary Material).
+
+\subsection{Leakage audit}
+We compared the correct protocol with four shortcuts on the same patients and
+models~\citep{kapoor2023leakage}: adding the Nottingham Prognostic Index as a predictor; imputing and
+oversampling (SMOTE~\citep{chawla2002smote}) before cross-validation; adding the Nottingham component
+scores; and splitting by record rather than by patient. Each pair used \Repeats{} repeats of 5-fold
+cross-validation, and the inflation in macro-AUC has a bootstrap confidence interval.
+
+\subsection{Utility: imputing a missing grade}
+In METABRIC patients with complete data we fitted a Cox model of breast-cancer-specific survival
+with age, tumour size, node stage, ER, HER2 and grade. We then masked grade and re-estimated the
+model, over \ImpReps{} repetitions of five scenarios: masking completely at random in 20\%, 40\% or
+60\% of patients, masking in 40\% that depended on age and ER (missing at random), and masking in
+40\% that depended on grade itself (missing not at random). Six strategies were compared: full data
+(reference); complete cases; assuming grade~2; the most probable grade from the LR model; multiple
+imputation (\ImpM{} data sets) from the LR model's probabilities; and multiple imputation from a
+model that also contained the outcome (event indicator and cumulative hazard), as recommended for
+survival analyses~\citep{white2009cox}. We report bias and coverage for the grade hazard ratios
+relative to the full-data estimates, and agreement of the Nottingham Prognostic Index
+group~\citep{galea1992npi}. As an exploratory analysis, patients with grade~2 were split by their
+out-of-fold predicted probability of grade~3 (at or above the METABRIC grade-3 prevalence, or below)
+and their survival compared.
+
+\subsection{Transport to Saudi case-mix}\label{sec:transport}
+No Saudi patient-level data were available. We therefore re-weighted the METABRIC, MSK-2018 and Duke
+patients by iterative proportional fitting so that their ER, PR, HER2, histology and age profile
+matched published Saudi series~\citep{steingrimsson2023transport}: Saudi nationals treated in
+Dammam~\citep{kussaibi2021saudi} (primary) and a tertiary centre in
+Riyadh~\citep{durrani2025healthcare}. We report the re-weighted grade distribution, with bootstrap
+confidence intervals, and the model's mean predictions, and compare both with the published grade
+distributions. Sensitivity analyses varied the unreported age distribution, drew the published
+margins from their sampling distributions, and re-weighted to joint molecular subtypes where
+reported. The analysis shows what measured case-mix explains; it cannot capture local grading
+practice.
+
+\subsection{Software}
+Analyses used Python 3.13 with scikit-learn 1.9.1 and XGBoost 3.4.1; one command reproduces every
+number in this paper. The code was written with the help of a generative AI coding tool (Claude Code,
+Anthropic), reviewed by the authors and guarded by unit tests.

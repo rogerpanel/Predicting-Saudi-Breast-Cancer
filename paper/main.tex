@@ -1,4 +1,4 @@
-% Main manuscript, Elsevier elsarticle (target: Computers in Biology and Medicine).
+% Main manuscript, Elsevier elsarticle (target: The Breast; main text <= 3,000 words, abstract <= 250, <= 6 display items).
 % Named build:       latexmk -pdf main.tex
 % Blinded build:     latexmk -pdf manuscript_anonymised.tex   (defines \ANON before loading this file)
 \documentclass[preprint,12pt,a4paper]{elsarticle}
@@ -27,8 +27,12 @@
 \input{figures/pgfstyle.tex}
 \newcommand{\tabfit}[1]{\resizebox{\linewidth}{!}{#1}}
 % repository link: replace with the anonymous mirror for review and the public URL/DOI after acceptance
+\ifdefined\ANON
 \newcommand{\CodeURL}{\url{https://anonymous.4open.science/r/bc-grade-opendata}}
-\journal{Computers in Biology and Medicine}
+\else
+\newcommand{\CodeURL}{\url{https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer}}
+\fi
+\journal{The Breast}
 
 \begin{document}
 \ifanon\linenumbers\fi
@@ -46,7 +50,7 @@
 
 \begin{keyword}
 breast cancer \sep histological grade \sep clinical prediction model \sep external validation \sep
-calibration \sep data leakage \sep radiomics \sep transportability \sep Saudi Arabia \sep TRIPOD+AI
+calibration \sep Saudi Arabia
 \end{keyword}
 \end{frontmatter}
 
@@ -60,11 +64,14 @@ calibration \sep data leakage \sep radiomics \sep transportability \sep Saudi Ar
 \bibliography{refs}
 
 \clearpage
-\appendix
+% ---------------------------------------------------------------- Supplementary Material
+\renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\thefigure}{S\arabic{figure}}
-\setcounter{table}{0}\setcounter{figure}{0}
-\section*{Supplementary material}
+\setcounter{section}{0}\setcounter{table}{0}\setcounter{figure}{0}
+\begin{center}{\Large\bfseries Supplementary Material}\end{center}
+\input{sections/supp_methods.tex}
+\input{sections/supp_results.tex}
 \input{sections/supplement.tex}
 
 \end{document}
