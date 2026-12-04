@@ -1,5 +1,5 @@
 PY ?= python3
-.PHONY: all data test experiments report paper clean overleaf release tabpfn review
+.PHONY: all data test experiments report paper clean overleaf release tabpfn review refs wordcount calculator
 
 all: data test experiments report paper
 
@@ -16,24 +16,30 @@ report:
 	$(PY) experiments/report.py
 
 paper:
-	cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex manuscript_anonymised.tex
+	cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex manuscript_anonymised.tex title_page.tex highlights.tex graphical_abstract.tex
 
 clean:
 	rm -rf results/*.csv results/*.npz results/*.json data/processed paper/generated paper/*.aux paper/*.log paper/*.bbl paper/*.blg paper/*.fls paper/*.fdb_latexmk paper/*.out
 
-runbook:
-	pandoc RUNBOOK.md CLAUDE.md -s -o docs/runbook.tex --pdf-engine=xelatex -V geometry:margin=2cm -V mainfont="DejaVu Serif" -V monofont="DejaVu Sans Mono" -V fontsize=10pt -V colorlinks=true --toc -M title="Code run-book for Claude Code: bc-grade-opendata v1.0" && sed -i '/usepackage{lmodern}/d' docs/runbook.tex && cd docs && xelatex -interaction=nonstopmode runbook.tex && xelatex -interaction=nonstopmode runbook.tex
+refs:       ## V1 reference check against Crossref -> docs/citation_report_v2.md (needs network)
+	$(PY) scripts/check_refs.py
+
+wordcount:  ## main-text and abstract word counts with all number macros expanded (The Breast: 3,000 / 250)
+	$(PY) scripts/wordcount.py
+
+calculator: ## worked example from the published coefficients
+	$(PY) tools/calculator.py --age 45 --postmeno 0 --er 0 --pr 0 --her2 1 --histo idc --t-cat 2 --n-pos 1 --local-g3 0.367
 
 overleaf:   ## Overleaf upload: named + blinded manuscript, title page, highlights, graphical abstract
 	cd paper && rm -f ../dist/overleaf.zip && mkdir -p ../dist && zip -qr ../dist/overleaf.zip \
 	  *.tex refs.bib sections figures generated -x "generated/*.png"
 
 release:    ## compact reviewer package (code, configs, tests, results CSV/JSON, paper sources; no data, no npz)
-	mkdir -p dist && git archive --format=zip -o dist/bc-grade-opendata.zip HEAD
+	mkdir -p dist && git archive --format=zip -o dist/Predicting-Saudi-Breast-Cancer.zip HEAD
 
 tabpfn:     ## optional TabPFN rung: export HF_TOKEN=... (licence accepted at huggingface.co/Prior-Labs) first
 	$(PY) -m pip install "tabpfn>=2"
 	$(PY) experiments/run.py e2opt e3 e5 e7 && $(PY) experiments/report.py && $(MAKE) paper
 
 review:     ## anonymised reviewer archive (tracked files minus export-ignore paths)
-	mkdir -p dist && git archive --format=zip --prefix=bc-grade-opendata/ -o dist/bc-grade-opendata-review.zip HEAD
+	mkdir -p dist && git archive --format=zip --prefix=bc-grade-review/ -o dist/bc-grade-review.zip HEAD

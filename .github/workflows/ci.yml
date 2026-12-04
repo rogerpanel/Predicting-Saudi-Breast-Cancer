@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  data-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Download open data and verify checksums
+        run: make data
+      - name: Checksums unchanged
+        run: git diff --exit-code data/raw/MANIFEST.json
+      - name: Guard tests (harmonisation, leakage, metrics, published coefficients)
+        run: make test
