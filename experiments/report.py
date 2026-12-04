@@ -234,14 +234,27 @@ def dcell(r, k="macro_auc"):
     return f"{r[f'd_{k}']:+.3f} ({r[f'd_{k}_lo']:+.3f}, {r[f'd_{k}_hi']:+.3f})"
 
 
-t3 = ["\\begin{tabular}{lrrrrrrrr}", "\\toprule",
-      "Model & Macro-AUC (95\\% CI) & $\\Delta$ vs LR (95\\% CI) & AUC G1 & AUC G2 & AUC G3 & Macro-F1 (95\\% CI) & QWK & Brier \\\\", "\\midrule"]
+t3 = ["\\begin{tabular}{lrrrrrrrrr}", "\\toprule",
+      "Model & Macro-AUC (95\\% CI) & $\\Delta$ vs LR (95\\% CI) & ORC (95\\% CI) & AUC G1 & AUC G2 & AUC G3 & Macro-F1 (95\\% CI) & QWK & Brier \\\\", "\\midrule"]
 for m in ladder:
     r = e2.loc[m]
-    t3.append(f"{LABELS[m]} & {ci(r.macro_auc, r.macro_auc_lo, r.macro_auc_hi)} & {dcell(r) if m != 'mlr' else 'ref.'} & {r.auc_g1:.3f} & {r.auc_g2:.3f} & "
+    if m != "mlr":  # S3 acceptance: the difference shown has the sign of the difference of the two AUCs shown
+        assert np.sign(round(r.d_macro_auc, 9)) == np.sign(round(r.macro_auc - e2.loc["mlr", "macro_auc"], 9)), m
+        assert abs(r.d_macro_auc - (r.macro_auc - e2.loc["mlr", "macro_auc"])) < 1e-9, m
+    t3.append(f"{LABELS[m]} & {ci(r.macro_auc, r.macro_auc_lo, r.macro_auc_hi)} & {dcell(r) if m != 'mlr' else 'ref.'} & "
+              f"{ci(r.orc, r.orc_lo, r.orc_hi)} & {r.auc_g1:.3f} & {r.auc_g2:.3f} & "
               f"{r.auc_g3:.3f} & {ci(r.macro_f1, r.macro_f1_lo, r.macro_f1_hi)} & {r.qwk:.3f} & {r.brier:.3f} \\\\")
 t3 += ["\\bottomrule", "\\end{tabular}"]
 save_tab("tab_internal", "\n".join(t3))
+# sensitivity: the v1 estimator (AUC of repeat-averaged out-of-fold predictions, a bagged predictor)
+t3b = ["\\begin{tabular}{lrrr}", "\\toprule",
+       "Model & Macro-AUC, mean of repeats (primary) & Macro-AUC, repeat-averaged predictions & $\\Delta$ vs LR, repeat-averaged (95\\% CI) \\\\", "\\midrule"]
+for m in ladder:
+    r = e2.loc[m]
+    t3b.append(f"{LABELS[m]} & {r.macro_auc:.3f} & {r.macro_auc_avgoof:.3f} & "
+               + ("ref." if m == "mlr" else f"{r.davg_macro_auc:+.3f} ({r.davg_macro_auc_lo:+.3f}, {r.davg_macro_auc_hi:+.3f})") + " \\\\")
+t3b += ["\\bottomrule", "\\end{tabular}"]
+save_tab("tab_internal_avgoof", "\n".join(t3b))
 best_int = e2.drop("majority").macro_auc.idxmax()
 mac("BestIntModel", LABELS[best_int], "{}")
 mac("BestIntAuc", e2.loc[best_int, "macro_auc"], "{:.3f}")
@@ -252,7 +265,25 @@ mac("OrdIntAuc", e2.loc["ordinal", "macro_auc"], "{:.3f}")
 mac("XgbIntAuc", e2.loc["xgb", "macro_auc"], "{:.3f}")
 mac("KnnIntAuc", e2.loc["knn", "macro_auc"], "{:.3f}")
 mac("IntAucSpread", e2.drop("majority").macro_auc.max() - e2.drop("majority").macro_auc.min(), "{:.3f}")
-mac("BestIntGThreeAuc", e2.loc[best_int, "auc_g3"], "{:.3f}")
+best_g3 = e2.drop("majority").auc_g3.idxmax()
+mac("BestGThreeModel", LABELS[best_g3], "{}")
+mac("BestGThreeAuc", e2.loc[best_g3, "auc_g3"], "{:.3f}")
+mac("MlrGThreeAuc", e2.loc["mlr", "auc_g3"], "{:.3f}")
+mac("MlrGTwoAuc", e2.loc["mlr", "auc_g2"], "{:.3f}")
+mac("MlrIntAucLo", e2.loc["mlr", "macro_auc_lo"], "{:.3f}")
+mac("MlrIntAucHi", e2.loc["mlr", "macro_auc_hi"], "{:.3f}")
+mac("MlrIntOrc", e2.loc["mlr", "orc"], "{:.3f}")
+mac("MlrIntOrcLo", e2.loc["mlr", "orc_lo"], "{:.3f}")
+mac("MlrIntOrcHi", e2.loc["mlr", "orc_hi"], "{:.3f}")
+mac("XgbIntOrc", e2.loc["xgb", "orc"], "{:.3f}")
+mac("OrdIntOrc", e2.loc["ordinal", "orc"], "{:.3f}")
+mac("IntOrcMinR", e2.drop("majority").orc.min(), "{:.2f}")
+mac("IntOrcMaxR", e2.drop("majority").orc.max(), "{:.2f}")
+mac("MaxDeltaOrcHi", e2.drop(["majority", "mlr"]).d_orc_hi.max(), "{:.3f}")
+mac("XgbDeltaAvg", e2.loc["xgb", "davg_macro_auc"], "{:+.3f}")
+mac("MaxDeltaAvgHi", e2.drop(["majority", "mlr"]).davg_macro_auc_hi.max(), "{:.3f}")
+mac("NSigBetterAvg", int((e2.drop(["majority", "mlr"]).davg_macro_auc_lo > 0).sum()), "{:d}")
+mac("NSigWorseThanLr", int((e2.drop(["majority", "mlr"]).d_macro_auc_hi < 0).sum()), "{:d}")
 mac("IntAucMinR", e2.drop("majority").macro_auc.min(), "{:.2f}")
 mac("IntAucMaxR", e2.drop("majority").macro_auc.max(), "{:.2f}")
 mac("MlrIntFOne", e2.loc["mlr", "macro_f1"], "{:.3f}")
@@ -277,17 +308,22 @@ mac("TabpfnLimitation", "" if "tabpfn" in e2.index else
 # ------------------------------------------------------------------ Table 4 + Figure 3: external & LODO
 e3 = pd.read_csv(RES / "e3_external.csv")
 ext = e3[e3.design == "METABRIC->ext"]
-t4 = ["\\begin{tabular}{llrrrrr}", "\\toprule",
-      "Target (features) & Model & $n$ & Macro-AUC (95\\% CI) & G3-AUC (95\\% CI) & Macro-F1 & Cal. slope (G3) \\\\",
-      "\\midrule"]
-for (fs, tgt), g in ext.groupby(["features", "target"], sort=False):
-    for m in [x for x in ["majority", "mlr", "ordinal", "rf", "xgb", "lgbm", "tabpfn"] if x in set(g.model)]:
-        r = g[g.model == m].iloc[0]
-        t4.append(f"{tgt} ({fs}) & {LABELS[m]} & {r.n} & {ci(r.macro_auc, r.macro_auc_lo, r.macro_auc_hi)} & "
-                  f"{ci(r.g3_auc, r.g3_auc_lo, r.g3_auc_hi)} & {r.macro_f1:.3f} & {'--' if pd.isna(r.g3_cal_slope) or m == 'majority' else f'{r.g3_cal_slope:.2f}'} \\\\")
-    t4.append("\\addlinespace")
-t4 = t4[:-1] + ["\\bottomrule", "\\end{tabular}"]
-save_tab("tab_external", "\n".join(t4))
+def ext_table(models, name):
+    t4 = ["\\begin{tabular}{llrrrrrr}", "\\toprule",
+          "Target (features) & Model & $n$ & Macro-AUC (95\\% CI) & ORC (95\\% CI) & G3-AUC (95\\% CI) & Cal. intercept (G3) & Cal. slope (G3) \\\\",
+          "\\midrule"]
+    for (fs, tgt), g in ext.groupby(["features", "target"], sort=False):
+        for m in [x for x in models if x in set(g.model)]:
+            r = g[g.model == m].iloc[0]
+            cal = ("-- & --" if m == "majority" or pd.isna(r.g3_cal_slope) else f"{r.g3_cal_int:+.2f} & {r.g3_cal_slope:.2f}")
+            t4.append(f"{tgt} ({fs}) & {LABELS[m]} & {r.n} & {ci(r.macro_auc, r.macro_auc_lo, r.macro_auc_hi)} & "
+                      f"{ci(r.orc, r.orc_lo, r.orc_hi)} & {ci(r.g3_auc, r.g3_auc_lo, r.g3_auc_hi)} & {cal} \\\\")
+        t4.append("\\addlinespace")
+    save_tab(name, "\n".join(t4[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+
+
+ext_table(["majority", "mlr", "xgb"], "tab_external")
+ext_table(["majority", "mlr", "ordinal", "knn", "rf", "xgb", "lgbm", "tabpfn"], "tab_external_full")
 lodo = e3[e3.design == "LODO"]
 t5 = ["\\begin{tabular}{llrrrr}", "\\toprule", "Held-out cohort & Model & $n$ & Macro-AUC (95\\% CI) & G3-AUC (95\\% CI) & Macro-F1 \\\\",
       "\\midrule"]
@@ -333,10 +369,56 @@ mac("FullDukeMin", dkf.drop("majority").macro_auc.min(), "{:.2f}")
 mac("FullDukeMax", dkf.drop("majority").macro_auc.max(), "{:.2f}")
 mac("MlrMskAucLo", mskf.loc["mlr", "macro_auc_lo"], "{:.3f}")
 mac("MlrMskAucHi", mskf.loc["mlr", "macro_auc_hi"], "{:.3f}")
-exd = ext[ext.model.isin(["ordinal", "rf", "xgb", "lgbm", "tabpfn"])]
+mac("MlrExtOrc", mskf.loc["mlr", "orc"], "{:.3f}")
+mac("MlrDukeOrc", dkf.loc["mlr", "orc"], "{:.3f}")
+exd = ext[ext.model.isin(["ordinal", "knn", "rf", "xgb", "lgbm", "tabpfn"])]
 mac("NExtComparisons", len(exd), "{:d}")
 mac("NExtSigBetter", int((exd.d_macro_auc_lo > 0).sum()), "{:d}")
 mac("NExtSigWorse", int((exd.d_macro_auc_hi < 0).sum()), "{:d}")
+
+meta = pd.read_csv(RES / "e3_meta.csv")
+qn = {"macro_auc": "Macro-AUC", "orc": "ORC", "g3_auc": "G3-AUC", "g3_cal_int": "Calibration intercept (G3)"}
+tmeta = ["\\begin{tabular}{lllrrrr}", "\\toprule",
+         "Feature set & Model & Measure & Cohorts & Pooled (95\\% CI) & 95\\% prediction interval & $\\tau^2$ \\\\", "\\midrule"]
+for (fs, mdl), g in meta[meta.model.isin(["mlr", "xgb"])].groupby(["features", "model"], sort=False):
+    for _, r in g.iterrows():
+        f_ = "{:+.2f}" if r.quantity == "g3_cal_int" else "{:.3f}"
+        pi = "not estimable ($k<3$)" if pd.isna(r.pi_lo) else f"{f_.format(r.pi_lo)} to {f_.format(r.pi_hi)}"
+        tmeta.append(f"{fs} & {LABELS[mdl]} & {qn[r.quantity]} & {int(r.k)} & {f_.format(r.est)} ({f_.format(r.lo)} to {f_.format(r.hi)}) & {pi} & {r.tau2:.3f} \\\\")
+    tmeta.append("\\addlinespace")
+save_tab("tab_meta", "\n".join(tmeta[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+mx = meta.set_index(["features", "model", "quantity"])
+for fs, F in [("core", "Core"), ("full", "Full")]:
+    for q, Q, f_ in [("macro_auc", "Auc", "{:.2f}"), ("orc", "Orc", "{:.2f}"), ("g3_cal_int", "CalInt", "{:+.2f}")]:
+        r = mx.loc[(fs, "mlr", q)]
+        mac(f"Meta{F}{Q}", r.est, f_)
+        mac(f"Meta{F}{Q}Lo", r.lo, f_)
+        mac(f"Meta{F}{Q}Hi", r.hi, f_)
+        if fs == "core":
+            mac(f"Meta{F}{Q}PiLo", r.pi_lo, f_)
+            mac(f"Meta{F}{Q}PiHi", r.pi_hi, f_)
+    mac(f"Meta{F}K", int(mx.loc[(fs, "mlr", "macro_auc"), "k"]), "{:d}")
+mac("MetaCoreAucPiExcludesChance", "above" if mx.loc[("core", "mlr", "macro_auc"), "pi_lo"] > 0.5 else "not above", "{}")
+
+# forest plot: LR, core feature set, the five external cohorts
+fc = ext[(ext.features == "core") & (ext.model == "mlr")].reset_index(drop=True)
+fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5), sharey=True)
+yy = np.arange(len(fc) + 1)[::-1]
+for ax, q, lab, null in [(axes[0], "macro_auc", "Macro-AUC (95% CI)", 0.5), (axes[1], "g3_cal_int", "Calibration intercept, grade 3 (95% CI)", 0.0)]:
+    if q == "macro_auc":
+        est, lo, hi = fc.macro_auc, fc.macro_auc_lo, fc.macro_auc_hi
+    else:
+        est, lo, hi = fc.g3_cal_int, fc.g3_cal_int - 1.96 * fc.g3_cal_int_se, fc.g3_cal_int + 1.96 * fc.g3_cal_int_se
+    ax.errorbar(est, yy[:-1], xerr=[est - lo, hi - est], fmt="o", ms=4, color=C1, elinewidth=1.4)
+    r = mx.loc[("core", "mlr", q)]
+    ax.plot([r.pi_lo, r.pi_hi], [yy[-1], yy[-1]], color=INK2, lw=1.0)
+    ax.plot([r.lo, r.est, r.hi, r.est, r.lo], [yy[-1], yy[-1] + 0.22, yy[-1], yy[-1] - 0.22, yy[-1]], color=C1, lw=1.4)
+    ax.axvline(null, color=INK2, lw=0.8, ls=(0, (2, 2)))
+    ax.set_xlabel(lab)
+    ax.grid(axis="y", visible=False)
+axes[0].set_yticks(yy, [f"{t} (n={n})" for t, n in zip(fc.target, fc.n)] + ["Pooled (diamond: 95% CI; line: 95% PI)"])
+fig.tight_layout()
+savefig(fig, "fig_external_forest")
 
 fig, axes = plt.subplots(1, 4, figsize=(7.4, 2.6), sharey=True)
 models_ = ["mlr", "ordinal", "knn", "rf", "xgb", "lgbm"] + (["tabpfn"] if "tabpfn" in e2.index else [])
@@ -364,12 +446,20 @@ savefig(fig, "fig_model_ladder")
 
 # ------------------------------------------------------------------ Table 6 + Figure 4: leakage
 lk = pd.read_csv(RES / "e4_leakage.csv")
-t6 = ["\\begin{tabular}{p{6.2cm}lrrr}", "\\toprule", "Scenario & Model & Honest AUC & Leaky AUC & Inflation \\\\", "\\midrule"]
+t6 = ["\\begin{tabular}{p{6.2cm}lrrr}", "\\toprule", "Scenario & Model & Honest AUC & Leaky AUC & Inflation (95\\% CI) \\\\", "\\midrule"]
 for _, r in lk.iterrows():
-    t6.append(f"{r.scenario} & {LABELS[r.model]} & {r.honest_auc:.3f} & {r.leaky_auc:.3f} & {r.leaky_auc - r.honest_auc:+.3f} \\\\")
+    t6.append(f"{r.scenario} & {r.label}{'' if r.paired else '$^a$'} & {r.honest_auc:.3f} & {r.leaky_auc:.3f} & "
+              f"{r.inflation:+.3f} ({r.infl_lo:+.3f}, {r.infl_hi:+.3f}) \\\\")
 t6 += ["\\bottomrule", "\\end{tabular}"]
 save_tab("tab_leakage", "\n".join(t6))
-mac("LeakMaxInfl", (lk.leaky_auc - lk.honest_auc).max(), "{:+.3f}")
+_mx = lk.loc[lk.inflation.idxmax()]
+mac("LeakMaxInfl", _mx.inflation, "{:+.3f}")
+mac("LeakMaxInflLo", _mx.infl_lo, "{:+.3f}")
+mac("LeakMaxInflHi", _mx.infl_hi, "{:+.3f}")
+mac("LeakMinInfl", lk.inflation.min(), "{:+.3f}")
+mac("NLeakRows", len(lk), "{:d}")
+mac("NLeakSig", int((lk.infl_lo > 0).sum()), "{:d}")
+mac("LeakRepeats", int(lk.repeats.iloc[0]), "{:d}")
 npi = lk[lk.scenario.str.contains("NPI")].set_index("model")
 mac("NpiHonest", npi.loc["xgb", "honest_auc"], "{:.3f}")
 mac("NpiLeaky", npi.loc["xgb", "leaky_auc"], "{:.3f}")
@@ -385,11 +475,17 @@ mac("CompLeaky", sg.leaky_auc, "{:.3f}")
 rec = lk[lk.scenario.str.contains("Record")].set_index("model")
 mac("RecHonestKnn", rec.loc["knn", "honest_auc"], "{:.3f}")
 mac("RecLeakyKnn", rec.loc["knn", "leaky_auc"], "{:.3f}")
+mac("RecInflKnn", rec.loc["knn", "inflation"], "{:+.3f}")
+mac("RecInflKnnLo", rec.loc["knn", "infl_lo"], "{:+.3f}")
+mac("RecInflKnnHi", rec.loc["knn", "infl_hi"], "{:+.3f}")
+mac("NpiInfl", npi.loc["xgb", "inflation"], "{:+.3f}")
+mac("NpiInflLo", npi.loc["xgb", "infl_lo"], "{:+.3f}")
+mac("NpiInflHi", npi.loc["xgb", "infl_hi"], "{:+.3f}")
 
 fig, ax = plt.subplots(figsize=(6.2, 2.4))
 short_s = {"Target": "NPI as predictor", "SMOTE": "SMOTE/impute before split", "Grade components": "Grade components",
            "Record": "Record-level split"}
-lk["lab"] = lk.scenario.map(lambda x: next(v for k, v in short_s.items() if x.startswith(k))) + " · " + lk.model.map(LABELS)
+lk["lab"] = lk.scenario.map(lambda x: next(v for k, v in short_s.items() if x.startswith(k))) + " · " + lk.label.str.replace(" (leaf size 1)", "")
 yy = np.arange(len(lk))[::-1]
 pgf("leakage", pd.DataFrame({"label": lk.lab.str.replace("·", "--").to_numpy(), "y": yy, "honest": lk.honest_auc,
                              "leaky": lk.leaky_auc}))
@@ -722,6 +818,324 @@ mac("Boot", cfg["bootstrap"], "{:d}")
 mac("Seed", cfg["seed"], "{:d}")
 mac("TransportBoot", cfg["transport_boot"], "{:d}")
 mac("RadRepeats", cfg["radiomics"]["repeats"], "{:d}")
+
+# ------------------------------------------------------------------ S6: transport shifts under each anchor
+for ak, K in [("saudi_durrani2025", "B")]:
+    _kb = tr[(tr.anchor == ak) & (tr.model == "mlr")].set_index("cohort")
+    _shb = 100 * (_kb.rw_g3 - _kb.obs_g3)
+    mac(f"ShiftMin{K}", _shb.min(), "{:+.1f}")
+    mac(f"ShiftMax{K}", _shb.max(), "{:+.1f}")
+    mac(f"RwGThree{K}Min", 100 * _kb.rw_g3.min(), "{:.1f}")
+    mac(f"RwGThree{K}Max", 100 * _kb.rw_g3.max(), "{:.1f}")
+    mac(f"PredGThreeMet{K}", 100 * trow(ak, "METABRIC").pred_g3, "{:.1f}")
+
+# ------------------------------------------------------------------ S7: multinomial calibration
+pr_ = pd.read_csv(RES / "e2_per_repeat.csv")
+tmc = ["\\begin{tabular}{llrrrr}", "\\toprule",
+       "Model & Setting & Intercept G2 vs G1 & Intercept G3 vs G1 & Slope G2 vs G1 & Slope G3 vs G1 \\\\", "\\midrule"]
+for m in ["mlr", "ordinal", "xgb"]:
+    r = e2.loc[m]
+    tmc.append(f"{LABELS[m]} & METABRIC (internal CV) & {r.mcal_int_g2:+.2f} & {r.mcal_int_g3:+.2f} & {r.mcal_slope_g2:.2f} & {r.mcal_slope_g3:.2f} \\\\")
+    for tgt in ["MSK-2018", "Duke MRI"]:
+        r = ext[(ext.features == "full") & (ext.target == tgt) & (ext.model == m)].iloc[0]
+        tmc.append(f"{LABELS[m]} & {tgt} (external) & {r.mcal_int_g2:+.2f} & {r.mcal_int_g3:+.2f} & {r.mcal_slope_g2:.2f} & {r.mcal_slope_g3:.2f} \\\\")
+    tmc.append("\\addlinespace")
+save_tab("tab_mcal", "\n".join(tmc[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+for tgt, K in [("MSK-2018", "Msk"), ("Duke MRI", "Duke")]:
+    r = ext[(ext.features == "full") & (ext.target == tgt) & (ext.model == "mlr")].iloc[0]
+    mac(f"McalIntGThree{K}", r.mcal_int_g3, "{:+.2f}")
+    mac(f"McalIntGTwo{K}", r.mcal_int_g2, "{:+.2f}")
+    mac(f"McalSlopeGThree{K}", r.mcal_slope_g3, "{:.2f}")
+    mac(f"McalSlopeGTwo{K}", r.mcal_slope_g2, "{:.2f}")
+mac("McalSlopeGThreeInt", e2.loc["mlr", "mcal_slope_g3"], "{:.2f}")
+mac("McalSlopeGTwoInt", e2.loc["mlr", "mcal_slope_g2"], "{:.2f}")
+mc = pd.read_csv(RES / "e5_curves_multiclass.csv")
+fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), sharey=True)
+for ax, k in zip(axes, [1, 2, 3]):
+    for s_, col in [("METABRIC (internal CV)", C1), ("MSK-2018 (external)", C2), ("Duke MRI (external)", C3)]:
+        c = mc[(mc.model == "mlr") & (mc.set == s_) & (mc.grade == k)]
+        ax.plot(c.p, c.obs, color=col, lw=2, label=s_)
+    ax.plot([0, 1], [0, 1], color=INK2, lw=0.8, ls=(0, (2, 2)))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_title(f"Grade {k}", fontsize=7.5, color=INK)
+    ax.set_xlabel(f"Predicted P(grade {k})")
+axes[0].set_ylabel("Observed proportion (LOWESS)")
+axes[0].legend(fontsize=6.5, loc="upper left")
+fig.tight_layout()
+savefig(fig, "fig_calibration_multiclass")
+
+# ------------------------------------------------------------------ S4: fitted coefficients, worked example, calculator
+co = pd.read_csv(RES / "e11_lr_coefficients.csv")
+minfo = json.load(open(RES / "e11_model.json"))
+tn = {"(intercept)": "Intercept", "(cut-point)": "Cut-point", "age": "Age (per year)", "postmeno": "Post-menopausal",
+      "er": "ER positive", "pr": "PR positive", "her2": "HER2 positive", "hist_ilc": "Lobular (vs ductal/NST)",
+      "hist_mixed": "Mixed ductal--lobular (vs ductal/NST)", "hist_other": "Other special type (vs ductal/NST)",
+      "t_cat": "T category (1, 2, 3)", "n_pos": "Node positive"}
+
+
+def cc_(r):
+    return f"{r.coefficient:+.4f} ({r.lo:+.3f}, {r.hi:+.3f})"
+
+
+for fs in ["full", "core"]:
+    g = co[(co.features == fs) & (co.model == "mlr")]
+    tc = ["\\begin{tabular}{lrrr}", "\\toprule", "Term & Grade 1 & Grade 2 & Grade 3 \\\\", "\\midrule"]
+    for t in g.term.drop_duplicates():
+        tc.append(f"{tn[t]} & " + " & ".join(cc_(g[(g.term == t) & (g["class"] == f"G{k}")].iloc[0]) for k in (1, 2, 3)) + " \\\\")
+    pv = minfo["models"][f"{fs}|mlr"]["train_prevalence"]
+    tc += ["\\midrule", "METABRIC grade prevalence & " + " & ".join(f"{v:.4f}" for v in pv) + " \\\\", "\\bottomrule", "\\end{tabular}"]
+    save_tab(f"tab_coefficients_{fs}", "\n".join(tc))
+tco = ["\\begin{tabular}{lrr}", "\\toprule", "Term & Full feature set & Core feature set \\\\", "\\midrule"]
+go = co[co.model == "ordinal"]
+for cls, t in go[["class", "term"]].drop_duplicates().itertuples(index=False):
+    cells = []
+    for fs in ["full", "core"]:
+        r = go[(go.features == fs) & (go["class"] == cls) & (go.term == t)]
+        cells.append(cc_(r.iloc[0]) if len(r) else "--")
+    lab = f"Cut-point {cls.replace('|', ' $|$ ')}" if t == "(cut-point)" else tn[t]
+    tco.append(f"{lab} & " + " & ".join(cells) + " \\\\")
+save_tab("tab_coefficients_ordinal", "\n".join(tco + ["\\bottomrule", "\\end{tabular}"]))
+ex = minfo["worked_example"]
+hn = {"idc": "ductal/NST", "ilc": "lobular", "mixed": "mixed ductal--lobular", "other": "other special type"}
+pm = lambda v: "positive" if v else "negative"  # noqa: E731
+mac("ExampleText", f"a {ex['age']}-year-old {'post' if ex['postmeno'] else 'pre'}-menopausal woman with an ER-{pm(ex['er'])}, "
+    f"PR-{pm(ex['pr'])}, HER2-{pm(ex['her2'])}, {hn[ex['histo']]} tumour, T{ex['t_cat']}, node-{pm(ex['n_pos'])}", "{}")
+pex = minfo["models"]["full|mlr"]["example_p"]
+for k, K in enumerate(["One", "Two", "Three"]):
+    mac(f"ExampleG{K}", 100 * pex[k], "{:.1f}")
+from bcgrade.models import prior_shift  # noqa: E402
+_tp = minfo["models"]["full|mlr"]["train_prevalence"]
+_loc = [SA["grade"][1], SA["grade"][2], SA["grade"][3]]
+_loc = [v / sum(_loc) for v in _loc]
+pup = prior_shift(pex, _tp, _loc)[0]
+for k, K in enumerate(["One", "Two", "Three"]):
+    mac(f"ExampleUpdG{K}", 100 * pup[k], "{:.1f}")
+mac("MlrPenaltyC", minfo["models"]["full|mlr"]["params"]["clf__C"], "{}")
+
+calc = {fs: {"terms": minfo["models"][f"{fs}|mlr"]["terms"], "prev": minfo["models"][f"{fs}|mlr"]["train_prevalence"],
+             "coef": {k: co[(co.features == fs) & (co.model == "mlr") & (co["class"] == k)].set_index("term").coefficient.to_dict()
+                      for k in ["G1", "G2", "G3"]}} for fs in ["full", "core"]}
+HTML = r"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast cancer grade probability calculator (research use)</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#0b0b0b}
+h1{font-size:1.3rem} fieldset{border:1px solid #c9c8c4;border-radius:6px;margin:1rem 0;padding:.8rem 1rem}
+label{display:inline-block;min-width:13rem;margin:.2rem 0} input,select{font:inherit;padding:.15rem .3rem}
+table{border-collapse:collapse;margin-top:.6rem} td,th{padding:.3rem .8rem;border-bottom:1px solid #e4e3df;text-align:right}
+th:first-child,td:first-child{text-align:left} .note{color:#52514e;font-size:.9rem} .warn{background:#fff4e5;padding:.6rem .8rem;border-radius:6px}
+</style></head><body>
+<h1>Breast cancer histological grade: probability from routine variables</h1>
+<p class="warn"><strong>Research tool.</strong> For imputation, quality assurance and benchmarking. It does not replace
+histological grading and must not guide the treatment of an individual patient.</p>
+<fieldset><legend>Patient</legend>
+<label>Feature set</label><select id="fs"><option value="full">Full (8 predictors)</option><option value="core">Core (5 predictors)</option></select><br>
+<label>Age at diagnosis (years)</label><input id="age" type="number" value="__AGE__" min="18" max="100"><br>
+<label>ER</label><select id="er"><option value="1">positive</option><option value="0">negative</option></select><br>
+<label>PR</label><select id="pr"><option value="1">positive</option><option value="0">negative</option></select><br>
+<label>HER2</label><select id="her2"><option value="0">negative</option><option value="1">positive</option></select><br>
+<label>Histological type</label><select id="histo"><option value="idc">ductal / no special type</option><option value="ilc">lobular</option><option value="mixed">mixed ductal-lobular</option><option value="other">other special type</option></select><br>
+<span class="fullonly"><label>Menopausal status</label><select id="postmeno"><option value="1">post-menopausal</option><option value="0">pre-/peri-menopausal</option></select><br>
+<label>T category</label><select id="t_cat"><option value="1">T1 (&le;20 mm)</option><option value="2">T2 (21-50 mm)</option><option value="3">T3 or T4</option></select><br>
+<label>Regional nodes</label><select id="n_pos"><option value="0">negative</option><option value="1">any positive</option></select></span>
+</fieldset>
+<fieldset><legend>Local grade distribution (optional intercept update), %</legend>
+<label>Grade 1 / 2 / 3</label><input id="l1" type="number" step="0.1" style="width:5rem"> <input id="l2" type="number" step="0.1" style="width:5rem"> <input id="l3" type="number" step="0.1" style="width:5rem">
+<p class="note">Enter all three shares, or only the grade-3 share (grades 1 and 2 then keep their METABRIC ratio). The update adds
+log(local share / METABRIC share) to each grade's intercept: exact if only the grade prevalence differs between settings,
+otherwise an approximation. Re-estimate the intercepts on local patient data when you can.</p></fieldset>
+<table><thead><tr><th></th><th>Grade 1</th><th>Grade 2</th><th>Grade 3</th></tr></thead><tbody>
+<tr><td>METABRIC scale</td><td id="p1"></td><td id="p2"></td><td id="p3"></td></tr>
+<tr><td>Intercept-updated</td><td id="u1"></td><td id="u2"></td><td id="u3"></td></tr>
+<tr><td class="note">METABRIC prevalence</td><td id="t1" class="note"></td><td id="t2" class="note"></td><td id="t3" class="note"></td></tr></tbody></table>
+<p class="note">Multinomial logistic regression developed in METABRIC (coefficients generated from
+<code>results/e11_lr_coefficients.csv</code> by <code>experiments/report.py</code>; do not edit by hand). All inputs are required.</p>
+<script>
+const M = __MODEL__;
+const $ = id => document.getElementById(id);
+function run(){
+  const fs = $("fs").value, m = M[fs];
+  document.querySelectorAll(".fullonly").forEach(e => e.style.display = fs === "full" ? "" : "none");
+  const h = $("histo").value;
+  const x = {age:+$("age").value, er:+$("er").value, pr:+$("pr").value, her2:+$("her2").value, postmeno:+$("postmeno").value,
+             t_cat:+$("t_cat").value, n_pos:+$("n_pos").value, hist_ilc:+(h==="ilc"), hist_mixed:+(h==="mixed"), hist_other:+(h==="other")};
+  const eta = ["G1","G2","G3"].map(k => m.terms.reduce((a,t) => a + m.coef[k][t]*x[t], m.coef[k]["(intercept)"]));
+  const mx = Math.max(...eta), e = eta.map(v => Math.exp(v-mx)), s = e.reduce((a,b)=>a+b), p = e.map(v => v/s);
+  p.forEach((v,i) => { $("p"+(i+1)).textContent = (100*v).toFixed(1)+"%"; $("t"+(i+1)).textContent = (100*m.prev[i]).toFixed(1)+"%"; });
+  let l = [$("l1").value, $("l2").value, $("l3").value].map(v => v === "" ? null : +v/100), ok = false;
+  if (l[0] === null && l[1] === null && l[2] !== null) { const r = (1-l[2])/(m.prev[0]+m.prev[1]); l = [m.prev[0]*r, m.prev[1]*r, l[2]]; }
+  if (l.every(v => v !== null && v > 0) && Math.abs(l[0]+l[1]+l[2]-1) < 0.011) ok = true;
+  const q = ok ? p.map((v,i) => v*l[i]/m.prev[i]) : null, qs = ok ? q.reduce((a,b)=>a+b) : 1;
+  [1,2,3].forEach(i => $("u"+i).textContent = ok ? (100*q[i-1]/qs).toFixed(1)+"%" : "–");
+}
+document.querySelectorAll("input,select").forEach(e => e.addEventListener("input", run)); run();
+</script></body></html>
+"""
+(ROOT / "tools").mkdir(exist_ok=True)
+(ROOT / "tools" / "grade_calculator.html").write_text(
+    HTML.replace("__MODEL__", json.dumps(calc)).replace("__AGE__", str(ex["age"])))
+
+# ------------------------------------------------------------------ S11: utility of grade imputation
+from bcgrade.utility import METHOD_LABELS, METHODS  # noqa: E402
+im = pd.read_csv(RES / "e12_imputation.csv")
+iminfo = json.load(open(RES / "e12_info.json"))
+mech_lab = {"mcar": "MCAR", "mar": "MAR (older, ER+)", "mnar": "MNAR (lower grade)"}
+im["scen"] = im.mechanism.map(mech_lab) + ", " + (100 * im.rate).round().astype(int).astype(str) + "\\%"
+
+
+def imp_table(sub, name, terms):
+    tl = {"g2_vs_g1": "G2 vs G1", "g3_vs_g1": "G3 vs G1"}
+    t = ["\\begin{tabular}{lll" + "r" * 7 + "}", "\\toprule",
+         "Masking & Strategy & HR & Bias, log HR (MCSE) & HR ratio & Empirical SE & RMSE & Coverage & C-index & NPI group agreement ($\\kappa_w$) \\\\", "\\midrule"]
+    for sc, g in sub.groupby("scen", sort=False):
+        for term in terms:
+            for m in METHODS:
+                r = g[(g.method == m) & (g.term == term)].iloc[0]
+                if m == "full":
+                    t.append(f"{sc} & {METHOD_LABELS[m]} & {tl[term]} & 0 (ref.; HR {np.exp(r.mean_loghr):.2f}) & 1.00 & {r.mean_se:.3f} & -- & -- & {r.c_index:.3f} & -- \\\\")
+                else:
+                    ag = "--" if pd.isna(r.npi_agree) else f"{100*r.npi_agree:.1f}\\% ({r.npi_kappa:.2f})"
+                    t.append(f" & {METHOD_LABELS[m]} & {tl[term]} & {r.bias:+.3f} ({r.bias_mcse:.3f}) & {np.exp(r.bias):.2f} & {r.emp_se:.3f} & "
+                             f"{r.rmse:.3f} & {100*r.coverage:.1f}\\% & {r.c_index:.3f} & {ag} \\\\")
+        t.append("\\addlinespace")
+    save_tab(name, "\n".join(t[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+
+
+imp_table(im[im.rate == 0.4], "tab_imputation", ["g3_vs_g1"])
+imp_table(im, "tab_imputation_full", ["g2_vs_g1", "g3_vs_g1"])
+ix = im.set_index(["mechanism", "rate", "method", "term"])
+mac("ImpN", iminfo["n"], "{:d}")
+mac("ImpEvents", iminfo["events"], "{:d}")
+mac("ImpReps", iminfo["reps"], "{:d}")
+mac("ImpM", iminfo["m"], "{:d}")
+mac("ImpFollowUp", iminfo["median_followup_months"] / 12, "{:.1f}")
+mac("ImpFullHrGThree", np.exp(iminfo["full_loghr"][1]), "{:.2f}")
+mac("ImpFullHrGThreeLo", np.exp(iminfo["full_loghr"][1] - 1.96 * iminfo["full_se"][1]), "{:.2f}")
+mac("ImpFullHrGThreeHi", np.exp(iminfo["full_loghr"][1] + 1.96 * iminfo["full_se"][1]), "{:.2f}")
+mac("ImpFullHrGTwo", np.exp(iminfo["full_loghr"][0]), "{:.2f}")
+mac("ImpFullC", iminfo["full_c"], "{:.3f}")
+for meth, K in [("cc", "Cc"), ("assume_g2", "GTwo"), ("lr_single", "LrSingle"), ("lr_mi", "LrMi"), ("mi_outcome", "MiOut")]:
+    for mech, rate, S_ in [("mcar", 0.4, "Mcar"), ("mar", 0.4, "Mar"), ("mnar", 0.4, "Mnar"), ("mcar", 0.6, "McarHigh")]:
+        r = ix.loc[(mech, rate, meth, "g3_vs_g1")]
+        mac(f"Imp{K}{S_}Bias", r.bias, "{:+.3f}")
+        mac(f"Imp{K}{S_}HrRatio", np.exp(r.bias), "{:.2f}")
+        mac(f"Imp{K}{S_}Cov", 100 * r.coverage, "{:.0f}")
+        mac(f"Imp{K}{S_}Rmse", r.rmse, "{:.3f}")
+        mac(f"Imp{K}{S_}C", r.c_index, "{:.3f}")
+        if meth != "cc":
+            mac(f"Imp{K}{S_}Agree", 100 * r.npi_agree, "{:.0f}")
+g3 = im[(im.term == "g3_vs_g1") & (im.method != "full")]
+best = g3.loc[g3.groupby("scen").rmse.idxmin()]
+mac("ImpBestRmseMethods", "; ".join(sorted({METHOD_LABELS[m].split(" (")[0] for m in best.method})), "{}")
+mac("ImpNBestMiOut", int((best.method == "mi_outcome").sum()), "{:d}")
+mac("ImpNBestLr", int(best.method.isin(["lr_mi", "lr_single"]).sum()), "{:d}")
+mac("ImpNBestCc", int((best.method == "cc").sum()), "{:d}")
+mac("ImpNScen", int(g3.scen.nunique()), "{:d}")
+_a = g3[g3.method.isin(["lr_mi", "lr_single", "assume_g2"])]
+mac("ImpNoOutcomeBiasMin", _a[_a.method == "lr_mi"].bias.min(), "{:+.2f}")
+mac("ImpNoOutcomeBiasMax", _a[_a.method == "lr_mi"].bias.max(), "{:+.2f}")
+mac("ImpMiOutBiasAbsMax", g3[g3.method == "mi_outcome"].bias.abs().max(), "{:.2f}")
+mac("ImpCcBiasAbsMaxMcarMar", g3[(g3.method == "cc") & (g3.mechanism != "mnar")].bias.abs().max(), "{:.2f}")
+
+scens = list(dict.fromkeys(im.scen))
+fig, axes = plt.subplots(1, len(scens), figsize=(7.6, 2.5), sharey=True, sharex=True)
+ms_ = [m for m in METHODS if m != "full"]
+yy = np.arange(len(ms_))[::-1]
+for ax, sc in zip(axes, scens):
+    for term, col, off, lab in [("g2_vs_g1", C1, 0.14, "Grade 2 vs 1"), ("g3_vs_g1", C2, -0.14, "Grade 3 vs 1")]:
+        g = im[(im.scen == sc) & (im.term == term)].set_index("method").loc[ms_]
+        ax.errorbar(g.bias, yy + off, xerr=1.96 * g.bias_mcse, fmt="o", ms=3.6, color=col, elinewidth=1.2, label=lab)
+    ax.axvline(0, color=INK2, lw=0.8)
+    ax.set_title(sc.replace("\\%", "%"), fontsize=7, color=INK)
+    ax.grid(axis="y", visible=False)
+axes[0].set_yticks(yy, ["Complete case", "Assume grade 2", "LR, single", "LR, MI (no outcome)", "MI with outcome"])
+axes[0].legend(fontsize=6.2, loc="lower left")
+fig.supxlabel("Bias in log hazard ratio versus the full-data estimate (mean, 95% Monte-Carlo interval)", fontsize=8)
+fig.tight_layout()
+savefig(fig, "fig_imputation")
+
+# ------------------------------------------------------------------ S12: grade-2 re-stratification (exploratory)
+g2 = pd.read_csv(RES / "e13_grade2.csv")
+g2i = json.load(open(RES / "e13_info.json"))
+km = pd.read_csv(RES / "e13_km.csv")
+tg = ["\\begin{tabular}{p{5.2cm}p{6.4cm}rr}", "\\toprule", "Contrast & Adjustment & HR (95\\% CI) & $p$ \\\\", "\\midrule"]
+for _, r in g2.iterrows():
+    pv = "$<$0.001" if r.p < 0.001 else f"{r.p:.3f}"
+    tg.append(f"{r.contrast} & {r.adjustment} & {r.hr:.2f} ({r.lo:.2f}--{r.hi:.2f}) & {pv} \\\\")
+save_tab("tab_grade2", "\n".join(tg + ["\\bottomrule", "\\end{tabular}"]))
+gx = g2.set_index(["contrast", "adjustment"])
+for adj, K in [("unadjusted", "Unadj"), ("tumour size + node stage (NPI components other than grade)", "Npi"),
+               ("age, tumour size, node stage, ER, HER2", "Full")]:
+    r = gx.loc[("High vs low predicted P(grade 3)", adj)]
+    mac(f"GTwoHr{K}", r.hr, "{:.2f}")
+    mac(f"GTwoHr{K}Lo", r.lo, "{:.2f}")
+    mac(f"GTwoHr{K}Hi", r.hi, "{:.2f}")
+mac("GTwoN", g2i["n"], "{:d}")
+mac("GTwoEvents", g2i["events"], "{:d}")
+mac("GTwoNHigh", g2i["n_high"], "{:d}")
+mac("GTwoPctHigh", 100 * g2i["n_high"] / g2i["n"], "{:.0f}")
+mac("GTwoCut", g2i["cut"], "{:.2f}")
+mac("GTwoBcssLow", 100 * g2i["bcss10"]["low"], "{:.0f}")
+mac("GTwoBcssHigh", 100 * g2i["bcss10"]["high"], "{:.0f}")
+mac("GOneBcss", 100 * g2i["bcss10"]["grade1"], "{:.0f}")
+mac("GThreeBcss", 100 * g2i["bcss10"]["grade3"], "{:.0f}")
+fig, ax = plt.subplots(figsize=(4.6, 2.9))
+for grp, col, ls, lw, lab in [("grade1", INK2, (0, (2, 2)), 1.0, "Histological grade 1"), ("low", C1, "-", 2, "Grade 2, low predicted P(G3)"),
+                              ("high", C2, "-", 2, "Grade 2, high predicted P(G3)"), ("grade3", INK2, (0, (5, 2)), 1.0, "Histological grade 3")]:
+    k = km[(km.group == grp) & (km.time <= 240)]
+    ax.step(np.r_[0, k.time], np.r_[1, k.surv], where="post", color=col, ls=ls, lw=lw, label=lab)
+ax.set_xlim(0, 240)
+ax.set_ylim(0.4, 1.0)
+ax.set_xticks(range(0, 241, 60), [str(v // 12) for v in range(0, 241, 60)])
+ax.set_xlabel("Years since diagnosis")
+ax.set_ylabel("Breast-cancer-specific survival")
+ax.legend(fontsize=6.5, loc="lower left")
+savefig(fig, "fig_grade2_km")
+
+# ------------------------------------------------------------------ S13: pooled development, IECV
+ie = pd.read_csv(RES / "e14_iecv.csv")
+ti = ["\\begin{tabular}{lllrrrrr}", "\\toprule",
+      "Held-out cohort & Development data & $n$ dev / test & Macro-AUC (95\\% CI) & ORC (95\\% CI) & $\\Delta$ macro-AUC vs METABRIC only (95\\% CI) & Cal. intercept (G3) & Cal. slope (G3) \\\\", "\\midrule"]
+for tgt, g in ie.groupby("target", sort=False):
+    for _, r in g.iterrows():
+        dd = "--" if "d_macro_auc" not in r or pd.isna(r.get("d_macro_auc")) else f"{r.d_macro_auc:+.3f} ({r.d_macro_auc_lo:+.3f}, {r.d_macro_auc_hi:+.3f})"
+        ti.append(f"{tgt} & {r.train.replace('+', ' + ')} & {r.n_train} / {r.n} & {ci(r.macro_auc, r.macro_auc_lo, r.macro_auc_hi)} & "
+                  f"{ci(r.orc, r.orc_lo, r.orc_hi)} & {dd} & {r.g3_cal_int:+.2f} & {r.g3_cal_slope:.2f} \\\\")
+    ti.append("\\addlinespace")
+save_tab("tab_iecv", "\n".join(ti[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+iex = ie.set_index(["target", "design"])
+PL, MO = "IECV pooled (cohort intercepts)", "METABRIC only (frozen)"
+for tgt, K in [("MSK-2018", "Msk"), ("Duke MRI", "Duke"), ("METABRIC", "Met")]:
+    r = iex.loc[(tgt, PL)]
+    mac(f"Iecv{K}Auc", r.macro_auc, "{:.3f}")
+    mac(f"Iecv{K}CalInt", r.g3_cal_int, "{:+.2f}")
+    mac(f"Iecv{K}CalSlope", r.g3_cal_slope, "{:.2f}")
+    if (tgt, MO) in iex.index:
+        mac(f"Iecv{K}Delta", r.d_macro_auc, "{:+.3f}")
+        mac(f"Iecv{K}DeltaLo", r.d_macro_auc_lo, "{:+.3f}")
+        mac(f"Iecv{K}DeltaHi", r.d_macro_auc_hi, "{:+.3f}")
+        mac(f"Frozen{K}CalInt", iex.loc[(tgt, MO), "g3_cal_int"], "{:+.2f}")
+im_ = pd.read_csv(RES / "e14_meta.csv").set_index("quantity")
+mac("IecvPoolAuc", im_.loc["macro_auc", "est"], "{:.2f}")
+mac("IecvPoolAucPiLo", im_.loc["macro_auc", "pi_lo"], "{:.2f}")
+mac("IecvPoolAucPiHi", im_.loc["macro_auc", "pi_hi"], "{:.2f}")
+mac("IecvPoolCalInt", im_.loc["g3_cal_int", "est"], "{:+.2f}")
+mac("IecvPoolCalIntPiLo", im_.loc["g3_cal_int", "pi_lo"], "{:+.2f}")
+mac("IecvPoolCalIntPiHi", im_.loc["g3_cal_int", "pi_hi"], "{:+.2f}")
+ssp = json.load(open(RES / "sample_size_pooled.json"))
+mac("SSPooledRequired", ssp["n_required"], "{:.0f}")
+mac("SSPooledAvailable", ssp["n_available"], "{:d}")
+mac("SSPooledParams", ssp["n_params"], "{:d}")
+mac("SSPooledMet", "met" if ssp["met"] else "not met", "{}")
+spp = pd.read_csv(RES / "e14_sample_size_pairs.csv")
+tsp = ["\\begin{tabular}{lrrrrr}", "\\toprule",
+       "Sub-model & Share of patients & Anticipated $R^2_{CS}$ & Max $R^2_{CS}$ & $n$ (criterion i) & $n$ (criterion ii) \\\\", "\\midrule"]
+for _, r in spp.iterrows():
+    tsp.append(f"{r.pair} & {r.prop_pair:.3f} & {r.r2cs:.3f} & {r.max_r2cs:.3f} & {np.ceil(r.n_crit1):.0f} & {np.ceil(r.n_crit2):.0f} \\\\")
+tsp += ["\\midrule", f"Required (maximum) / available & & & & \\multicolumn{{2}}{{r}}{{{ssp['n_required']:.0f} / {ssp['n_available']}}} \\\\",
+        "\\bottomrule", "\\end{tabular}"]
+save_tab("tab_samplesize_pooled", "\n".join(tsp))
 
 (OUT / "numbers.tex").write_text("% auto-generated by experiments/report.py -- do not edit\n" +
                                  "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in MACROS.items()) + "\n")

@@ -35,3 +35,13 @@ transport_cohorts: [METABRIC, MSK-2018, Duke MRI]
 transport_boot: 500
 radiomics: {repeats: 10, C_grid: [0.001, 0.003, 0.01, 0.03, 0.1]}
 sample_size: {n_params: 10, shrinkage: 0.9, delta: 0.05}
+# ---- v0.2 additions (RUNBOOK_v0.2: S4, S11-S14). Fixed before these stages were first run.
+worked_example: {age: 45, postmeno: 0, er: 0, pr: 0, her2: 1, histo: idc, t_cat: 2, n_pos: 1}   # S4
+utility:                 # S11: masked-grade imputation in METABRIC, Cox model of BCSS
+  reps: 200
+  m: 20
+  mcar_rates: [0.2, 0.4, 0.6]
+  mar: {rate: 0.4, age_sd: 0.5, er: 1.0}     # logit P(masked) rises 0.5 per SD of age and 1.0 if ER+
+  mnar: {rate: 0.4, g1: 1.0, g2: 0.5}        # logit P(masked) rises 1.0 for grade 1 and 0.5 for grade 2
+pooled_dev: [METABRIC, MSK-2018, Duke MRI]   # S13: pooled development with internal-external CV
+transport_psa: 1000      # S14: draws of the anchor margins (Beta/Dirichlet from published counts)

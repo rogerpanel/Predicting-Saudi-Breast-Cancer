@@ -157,3 +157,55 @@ def base_estimator(name: str, seed: int = 0, params: dict | None = None):
 LADDER = ["majority", "mlr", "ordinal", "knn", "rf", "xgb", "lgbm"]
 LABELS = {"majority": "Majority class", "mlr": "Multinomial LR", "ordinal": "Ordinal LR (prop. odds)",
           "knn": "k-NN", "rf": "Random forest", "xgb": "XGBoost", "lgbm": "LightGBM", "tabpfn": "TabPFN"}
+
+
+# ------------------------------------------------------------------ fitted-model export (S4)
+def coef_table(pipe, columns) -> pd.DataFrame:
+    """Coefficients of a fitted ``make_model`` pipeline ("mlr" or "ordinal") on the ORIGINAL predictor
+    scale: the standardisation step is folded into the coefficients and intercepts / cut-points.
+    Multinomial LR: one linear predictor per grade, P(G_k) = softmax_k(intercept_k + x . b_k).
+    Proportional odds: P(grade <= k) = expit(cut_k - x . b)."""
+    sc, clf = pipe.named_steps["scale"], pipe.named_steps["clf"]
+    mean, scale = sc.mean_, sc.scale_
+    rows = []
+    if isinstance(clf, OrdinalLogit):
+        b = clf.coef_ / scale
+        shift = float(np.sum(clf.coef_ * mean / scale))
+        rows += [{"class": f"G{k+1}|G{k+2}", "term": "(cut-point)", "coefficient": c + shift}
+                 for k, c in enumerate(clf.cuts_)]
+        rows += [{"class": "all", "term": t, "coefficient": v} for t, v in zip(columns, b)]
+    else:
+        B = clf.coef_ / scale[None, :]
+        a = clf.intercept_ - (clf.coef_ * mean[None, :] / scale[None, :]).sum(1)
+        for k in range(B.shape[0]):
+            rows.append({"class": f"G{k+1}", "term": "(intercept)", "coefficient": a[k]})
+            rows += [{"class": f"G{k+1}", "term": t, "coefficient": v} for t, v in zip(columns, B[k])]
+    return pd.DataFrame(rows)
+
+
+def predict_from_table(tab: pd.DataFrame, X: pd.DataFrame) -> np.ndarray:
+    """Grade probabilities from a ``coef_table`` (complete predictor values required)."""
+    if (tab["term"] == "(cut-point)").any():
+        b = tab[tab["class"] == "all"].set_index("term").coefficient
+        eta = X[list(b.index)].to_numpy(float) @ b.to_numpy()
+        cuts = tab[tab["term"] == "(cut-point)"].coefficient.to_numpy()
+        cdf = np.column_stack([np.zeros(len(eta))] + [1 / (1 + np.exp(-(c - eta))) for c in cuts] + [np.ones(len(eta))])
+        return np.diff(cdf, axis=1)
+    eta = []
+    for k in sorted(tab["class"].unique()):
+        t = tab[tab["class"] == k].set_index("term").coefficient
+        eta.append(t["(intercept)"] + X[[c for c in t.index if c != "(intercept)"]].to_numpy(float) @ t.drop("(intercept)").to_numpy())
+    eta = np.column_stack(eta)
+    e = np.exp(eta - eta.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
+def prior_shift(P, train_prev, local_prev):
+    """Intercept update for a new setting from its grade distribution alone: p'_k proportional to
+    p_k * local_k / train_k, i.e. log(local_k / train_k) is added to each grade's intercept
+    (Saerens 2002). Exact when only the grade prevalence differs between settings (label shift);
+    otherwise an approximation -- re-estimate the intercepts on local patient data when available."""
+    P = np.atleast_2d(np.asarray(P, float))
+    w = np.asarray(local_prev, float) / np.asarray(train_prev, float)
+    Q = P * w[None, :]
+    return Q / Q.sum(1, keepdims=True)

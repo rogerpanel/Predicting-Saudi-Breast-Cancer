@@ -4,7 +4,8 @@ CDM columns (one row per patient):
     cohort, patient_id, age, postmeno, er, pr, her2, hist, t_cat, n_pos, stage, grade
 plus cohort-specific extras kept only for descriptive or leakage experiments:
     size_mm, nodes_pos, npi (METABRIC); tubule, pleo, mitotic (Sanger); country (Broad);
-    race (TCGA); n_samples (MSK).
+    race (TCGA); n_samples (MSK); os_months, os_event, bcss_event, rfs_months, rfs_event (METABRIC
+    survival outcomes for the utility analyses -- never predictors of grade).
 
 Harmonisation rules (see manuscript, Methods 2.3):
   * grade = invasive Nottingham / differentiation grade 1-3; anything else -> missing.
@@ -27,6 +28,9 @@ CDM = ["cohort", "patient_id", "age", "postmeno", "er", "pr", "her2", "histo",
        "t_cat", "n_pos", "stage", "grade"]
 FEATURES_FULL = ["age", "postmeno", "er", "pr", "her2", "histo", "t_cat", "n_pos"]
 FEATURES_CORE = ["age", "er", "pr", "her2", "histo"]
+# columns that encode grade or lie downstream of it: never predictors of grade (tests/test_pipeline.py)
+LEAKAGE_COLUMNS = ["npi", "tubule", "pleo", "mitotic", "stage", "os_months", "os_event", "bcss_event",
+                   "rfs_months", "rfs_event"]
 
 
 def _load(raw: Path, name: str) -> pd.DataFrame:
@@ -148,6 +152,14 @@ def metabric(raw, log):
         "stage": d.TUMOR_STAGE.astype(float),
         "grade": d.GRADE.map(_roman_grade),
         "size_mm": d.TUMOR_SIZE, "nodes_pos": d.LYMPH_NODES_EXAMINED_POSITIVE, "npi": d.NPI,
+        # survival OUTCOMES for the utility analyses (S11-S12); never predictors of grade
+        "os_months": d.OS_MONTHS,
+        "os_event": d.OS_STATUS.map({"1:DECEASED": 1.0, "0:LIVING": 0.0}),
+        # breast-cancer-specific survival: death from disease is the event; death from other causes
+        # and patients alive are censored at last follow-up
+        "bcss_event": d.VITAL_STATUS.map({"Died of Disease": 1.0, "Died of Other Causes": 0.0, "Living": 0.0}),
+        "rfs_months": d.RFS_MONTHS,
+        "rfs_event": d.RFS_STATUS.map({"1:Recurred": 1.0, "0:Not Recurred": 0.0}),
     })
     return out
 

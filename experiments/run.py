@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run experiments E1-E8. Results go to results/ (CSV/JSON/NPZ); report.py turns them into
+"""Run experiments E1-E14. Results go to results/ (CSV/JSON/NPZ); report.py turns them into
 LaTeX tables and figures.
 
     python experiments/run.py all            # everything
@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import yaml
 from sklearn.base import clone
-from sklearn.model_selection import GridSearchCV, GroupKFold, KFold, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold, StratifiedKFold
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -36,6 +36,8 @@ def log(msg):
 
 def load():
     p = ROOT / "data" / "processed" / "cdm.csv"
+    if p.exists() and "bcss_event" not in pd.read_csv(p, nrows=0).columns:
+        p.unlink()  # cache written before the survival columns (S11) were added
     if not p.exists():
         df, flow = H.build_all(ROOT / "data" / "raw")
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +91,25 @@ def add_delta(row, y, P, Pref, key="d"):
     for k, (e, lo, hi, p) in d.items():
         row.update({f"{key}_{k}": e, f"{key}_{k}_lo": lo, f"{key}_{k}_hi": hi, f"{key}_{k}_p": p})
     return row
+
+
+def rep_summary(y, P, PR, ref=None):
+    """Summary of repeated-CV out-of-fold predictions with ONE estimator (S3): the point estimate is
+    the mean over repeats of the per-repeat metric, and its 95% CI -- and the paired difference
+    versus ``ref`` = (mean metrics, bootstrap draws) of a reference model on the same patients and
+    folds -- come from a patient-level bootstrap applied within every repeat (same resampled patients
+    for all repeats and both models). Returns (summary dict, per-repeat rows, draws)."""
+    rows = [ev.metrics(y, P[r], PR[r]) for r in range(P.shape[0])]
+    s = pd.DataFrame(rows).mean().to_dict()
+    d = ev.repeat_boot_draws(y, P, PR, B=CFG["bootstrap"], seed=SEED)
+    for k in ev.BOOT_KEYS:
+        s[f"{k}_lo"], s[f"{k}_hi"] = np.nanpercentile(d[k], [2.5, 97.5])
+    s["auc_rep_sd"] = float(np.std([r["macro_auc"] for r in rows], ddof=1)) if len(rows) > 1 else np.nan
+    if ref is not None:
+        for k in ev.AUC_KEYS:
+            e, lo, hi, pv = ev.paired_from_draws(s[k] - ref[0][k], d[k] - ref[1][k])
+            s.update({f"d_{k}": e, f"d_{k}_lo": lo, f"d_{k}_hi": hi, f"d_{k}_p": pv})
+    return s, rows, d
 
 
 # ----------------------------------------------------------------------------- E1
@@ -155,25 +176,25 @@ def e2opt(df):
 
 
 def e2s(df):
-    """Summaries for E2 from the saved out-of-fold predictions (re-runnable without refitting)."""
-    log("E2 summary (per-repeat metrics + bootstrap CIs of repeat-averaged OOF predictions)")
+    """Summaries for E2 from the saved out-of-fold predictions (re-runnable without refitting).
+    Primary estimator: see ``rep_summary``. Sensitivity columns (``*_avgoof``, ``davg_*``) repeat the
+    v1 analysis on repeat-averaged out-of-fold predictions, which is a bagged predictor and therefore
+    favours high-variance learners."""
+    log("E2 summary (mean of per-repeat metrics; within-repeat patient bootstrap; paired delta vs LR)")
     per_rep, summ = [], []
-    Pref = np.load(RES / "e2_oof_mlr.npz")["P"].mean(0)
+    zr = np.load(RES / "e2_oof_mlr.npz")
+    Pref = zr["P"].mean(0)
+    sref, rows_ref, dref = rep_summary(zr["y"], zr["P"], zr["PR"])
     for name in models_run():
         z = np.load(RES / f"e2_oof_{name}.npz")
         y = z["y"]
-        for r in range(z["P"].shape[0]):
-            per_rep.append({"model": name, "repeat": r, **ev.metrics(y, z["P"][r], z["PR"][r])})
+        s, rows, _ = (sref.copy(), rows_ref, dref) if name == "mlr" else rep_summary(y, z["P"], z["PR"], ref=(sref, dref))
+        per_rep += [{"model": name, "repeat": r, **m} for r, m in enumerate(rows)]
         Pm, prior = z["P"].mean(0), z["PR"].mean(0)
-        pr = pd.DataFrame([d for d in per_rep if d["model"] == name])
-        s = pr.drop(columns=["model", "repeat"]).mean().to_dict()
-        ci = ev.bootstrap(y, Pm, prior, B=CFG["bootstrap"], seed=SEED)
-        s.update({f"{k}_lo": v[0] for k, v in ci.items()})
-        s.update({f"{k}_hi": v[1] for k, v in ci.items()})
         s["model"] = name
-        s["auc_rep_sd"] = pr.macro_auc.std()
         s["macro_auc_avgoof"] = ev.fast_metrics(y, Pm, prior)["macro_auc"]
-        add_delta(s, y, Pm, Pref)
+        if name != "mlr":
+            add_delta(s, y, Pm, Pref, key="davg")
         summ.append(s)
     pd.DataFrame(per_rep).to_csv(RES / "e2_per_repeat.csv", index=False)
     pd.DataFrame(summ).to_csv(RES / "e2_summary.csv", index=False)
@@ -194,9 +215,8 @@ def e3(df):
                 Xt, yt, _ = xy(df[df.cohort == tgt], feats)
                 P = est.predict_proba(Xt)
                 m = ev.metrics(yt, P, prior)
-                ci = ev.bootstrap(yt, P, prior, B=CFG["bootstrap"], seed=SEED)
-                m.update({f"{k}_lo": v[0] for k, v in ci.items()})
-                m.update({f"{k}_hi": v[1] for k, v in ci.items()})
+                m.update(ev.bootstrap_with_se(yt, P, prior, B=CFG["bootstrap"], seed=SEED))
+                m["g3_cal_int_se"] = ev.cal_intercept_se((yt == 2).astype(int), P[:, 2])[1]
                 add_delta(m, yt, P, store[f"{fs_name}|mlr|{tgt}"][1]) if name != "mlr" else None
                 rows.append({"design": "METABRIC->ext", "features": fs_name, "model": name, "target": tgt,
                              "n": len(yt), **m, "params": json.dumps({k: str(v) for k, v in bp.items()})})
@@ -212,93 +232,110 @@ def e3(df):
             est, _ = fit_tuned(name, X, y, SEED)
             P = est.predict_proba(Xt)
             m = ev.metrics(yt, P, prior)
-            ci = ev.bootstrap(yt, P, prior, B=CFG["bootstrap"], seed=SEED)
-            m.update({f"{k}_lo": v[0] for k, v in ci.items()})
-            m.update({f"{k}_hi": v[1] for k, v in ci.items()})
+            m.update(ev.bootstrap_with_se(yt, P, prior, B=CFG["bootstrap"], seed=SEED))
             rows.append({"design": "LODO", "features": "core", "model": name, "target": held, "n": len(yt), **m})
             store[f"lodo|{name}|{held}"] = (yt, P, prior)
-    pd.DataFrame(rows).to_csv(RES / "e3_external.csv", index=False)
+    ext = pd.DataFrame(rows)
+    ext.to_csv(RES / "e3_external.csv", index=False)
+    # S8: random-effects meta-analysis of external performance across cohorts (per feature set and model)
+    meta = []
+    for (fs, name), g in ext[(ext.design == "METABRIC->ext") & (ext.model != "majority")].groupby(
+            ["features", "model"], sort=False):
+        for q in ev.AUC_KEYS:
+            r = ev.reml_meta(ev.logit(g[q]), g[f"{q}_lse"])
+            meta.append({"features": fs, "model": name, "quantity": q, "scale": "logit", "k": r["k"],
+                         **{a: float(ev.expit(r[b])) for a, b in [("est", "mu"), ("lo", "lo"), ("hi", "hi"),
+                                                                 ("pi_lo", "pi_lo"), ("pi_hi", "pi_hi")]},
+                         "tau2": r["tau2"], "i2": r["i2"], "cohorts": ";".join(g.target)})
+        r = ev.reml_meta(g.g3_cal_int, g.g3_cal_int_se)
+        meta.append({"features": fs, "model": name, "quantity": "g3_cal_int", "scale": "identity", "k": r["k"],
+                     "est": r["mu"], "lo": r["lo"], "hi": r["hi"], "pi_lo": r["pi_lo"], "pi_hi": r["pi_hi"],
+                     "tau2": r["tau2"], "i2": r["i2"], "cohorts": ";".join(g.target)})
+    pd.DataFrame(meta).to_csv(RES / "e3_meta.csv", index=False)
     np.savez_compressed(RES / "e3_preds.npz", **{k: np.concatenate([v[0][:, None], v[1]], 1)
                                                  for k, v in store.items()})
 
 
 # ----------------------------------------------------------------------------- E4
-def _cv_auc(X, y, name, seed, groups=None, fixed=None, folds=5):
-    """One 5-fold CV; returns OOF macro-AUC and G3-AUC."""
-    P = np.zeros((len(y), 3))
-    PR = np.zeros((len(y), 3))
-    splitter = (GroupKFold(folds) if groups is not None else StratifiedKFold(folds, shuffle=True, random_state=seed))
-    it = splitter.split(X, y, groups) if groups is not None else splitter.split(X, y)
-    for tr, te in it:
-        if fixed is not None:
-            est = clone(fixed).fit(X.iloc[tr], y[tr])
+def _cv_oof(X, y, name, groups=None, fixed=None, folds=5):
+    """Repeated 5-fold CV (CFG repeats; seed SEED + r as in E2). Returns out-of-fold P and training
+    priors, shape (R, n, 3). ``groups`` -> patient-grouped, stratified folds. ``fixed`` -> an
+    untuned pipeline; otherwise the model is tuned in the inner loop exactly as in E2."""
+    R = CFG["cv"]["repeats"]
+    P = np.zeros((R, len(y), 3))
+    PR = np.zeros((R, len(y), 3))
+    for r in range(R):
+        seed = SEED + r
+        if groups is not None:
+            it = StratifiedGroupKFold(folds, shuffle=True, random_state=seed).split(X, y, groups)
         else:
-            est, _ = fit_tuned(name, X.iloc[tr], y[tr], seed)
-        P[te] = est.predict_proba(X.iloc[te])
-        PR[te] = prior_of(y[tr])
-    m = ev.metrics(y, P, PR, calib=False)
-    return m["macro_auc"], m["g3_auc"], m["macro_f1"]
+            it = StratifiedKFold(folds, shuffle=True, random_state=seed).split(X, y)
+        for tr, te in it:
+            est = clone(fixed).fit(X.iloc[tr], y[tr]) if fixed is not None else fit_tuned(name, X.iloc[tr], y[tr], seed)[0]
+            pp = np.zeros((len(te), 3))
+            pp[:, est.classes_] = est.predict_proba(X.iloc[te])  # a tiny training fold can lack a grade
+            P[r, te], PR[r, te] = pp, prior_of(y[tr])
+    return P, PR
+
+
+def _leak_row(scenario, model, yh, oh, yl, ol, groups=None, paired=True, label=None):
+    inf, lo, hi = ev.boot_inflation(yh, oh[0], yl, ol[0], B=CFG["bootstrap"], seed=SEED, groups=groups, paired=paired)
+    f1 = lambda y, o: float(np.mean([ev.fast_metrics(y, o[0][r], o[1][r])["macro_f1"] for r in range(o[0].shape[0])]))  # noqa: E731
+    log(f"   {scenario[:34]:34s} {model:4s} honest {ev.macro_auc_rep(yh, oh[0]):.3f} leaky {ev.macro_auc_rep(yl, ol[0]):.3f}")
+    return {"scenario": scenario, "model": model, "label": label or M.LABELS[model],
+            "honest_auc": ev.macro_auc_rep(yh, oh[0]), "leaky_auc": ev.macro_auc_rep(yl, ol[0]),
+            "inflation": inf, "infl_lo": lo, "infl_hi": hi, "honest_f1": f1(yh, oh), "leaky_f1": f1(yl, ol),
+            "paired": paired, "repeats": CFG["cv"]["repeats"]}
 
 
 def e4(df):
-    log("E4 leakage audit")
+    """Leakage audit (S9): every honest/leaky pair uses the same repeated 5-fold CV as E2, and the
+    inflation has a bootstrap 95% CI (paired on patients wherever both arms score the same rows)."""
+    log("E4 leakage audit (repeated CV; bootstrap CI of the inflation)")
     rows = []
     met = df[df.cohort == "METABRIC"]
     # (a) target leakage: NPI = 0.2*size_cm + node stage + GRADE
     for name in ["mlr", "xgb"]:
         X, y, d = xy(met, H.FEATURES_FULL)
-        honest = _cv_auc(X, y, name, SEED)
+        honest = _cv_oof(X, y, name)
         X2 = X.copy()
         X2["npi"] = d.npi.to_numpy()
-        leaky = _cv_auc(X2, y, name, SEED)
-        rows.append({"scenario": "Target leakage: NPI as predictor (METABRIC)", "model": name,
-                     "honest_auc": honest[0], "leaky_auc": leaky[0], "honest_f1": honest[2], "leaky_f1": leaky[2]})
-    # (b) SMOTE before the split
+        leaky = _cv_oof(X2, y, name)
+        rows.append(_leak_row("Target leakage: NPI as predictor (METABRIC)", name, y, honest, y, leaky))
+    # (b) imputation + SMOTE before the split; the honest arm applies SMOTE inside each training fold
+    hp = {"knn": {"clf__n_neighbors": 5}, "xgb": {"clf__max_depth": 4}}
     for name in ["knn", "xgb"]:
         X, y, _ = xy(met, H.FEATURES_FULL)
-        honest = _cv_auc(X, y, name, SEED, fixed=M.make_model(name, SEED, smote=True)[0].set_params(
-            **({"clf__n_neighbors": 5} if name == "knn" else {"clf__max_depth": 4})))
+        honest = _cv_oof(X, y, name, fixed=M.make_model(name, SEED, smote=True)[0].set_params(**hp[name]))
         from imblearn.over_sampling import SMOTE
         Xa = M.to_float_array(X)
         Xi = pd.DataFrame(M._imputer(SEED).fit_transform(Xa), columns=X.columns)
         Xs, ys = SMOTE(random_state=SEED).fit_resample(Xi, y)
-        fixed = M.make_model(name, SEED)[0].set_params(
-            **({"clf__n_neighbors": 5} if name == "knn" else {"clf__max_depth": 4}))
-        leaky = _cv_auc(Xs.reset_index(drop=True), ys, name, SEED, fixed=fixed)
-        rows.append({"scenario": "SMOTE + imputation before split (METABRIC)", "model": name,
-                     "honest_auc": honest[0], "leaky_auc": leaky[0], "honest_f1": honest[2], "leaky_f1": leaky[2]})
-    # (c) Nottingham component scores as predictors (Sanger)
-    san = df[df.cohort == "Sanger"]
-    X, y, d = xy(san, H.FEATURES_CORE)
+        leaky = _cv_oof(Xs.reset_index(drop=True), ys, name, fixed=M.make_model(name, SEED)[0].set_params(**hp[name]))
+        rows.append(_leak_row("SMOTE + imputation before split (METABRIC)", name, y, honest, ys, leaky, paired=False))
+    # (c) Nottingham component scores as predictors (Sanger, Duke)
     fixed = M.make_model("mlr", SEED)[0]
-    honest = _cv_auc(X, y, "mlr", SEED, fixed=fixed)
-    X2 = X.copy()
-    for c in ["tubule", "pleo", "mitotic"]:
-        X2[c] = d[c].to_numpy()
-    leaky = _cv_auc(X2, y, "mlr", SEED, fixed=fixed)
-    rows.append({"scenario": "Grade components as predictors (Sanger)", "model": "mlr",
-                 "honest_auc": honest[0], "leaky_auc": leaky[0], "honest_f1": honest[2], "leaky_f1": leaky[2]})
-    duk = df[df.cohort == "Duke MRI"]
-    X, y, d = xy(duk, H.FEATURES_FULL)
-    honest = _cv_auc(X, y, "mlr", SEED, fixed=fixed)
-    X2 = X.copy()
-    for c in ["tubule", "pleo", "mitotic"]:
-        X2[c] = d[c].to_numpy()
-    leaky = _cv_auc(X2, y, "mlr", SEED, fixed=fixed)
-    rows.append({"scenario": "Grade components as predictors (Duke MRI)", "model": "mlr",
-                 "honest_auc": honest[0], "leaky_auc": leaky[0], "honest_f1": honest[2], "leaky_f1": leaky[2]})
-    # (d) record-level vs patient-level splitting (MSK: several sequenced samples per patient)
+    for cohort, feats in [("Sanger", H.FEATURES_CORE), ("Duke MRI", H.FEATURES_FULL)]:
+        X, y, d = xy(df[df.cohort == cohort], feats)
+        honest = _cv_oof(X, y, "mlr", fixed=fixed)
+        X2 = X.copy()
+        for c in ["tubule", "pleo", "mitotic"]:
+            X2[c] = d[c].to_numpy()
+        leaky = _cv_oof(X2, y, "mlr", fixed=fixed)
+        rows.append(_leak_row(f"Grade components as predictors ({cohort})", "mlr", y, honest, y, leaky))
+    # (d) record-level vs patient-level splitting. MSK-2018 patients have several sequenced samples; the
+    # harmonised row is duplicated once per sample to simulate multi-record leakage.
     msk = df[(df.cohort == "MSK-2018") & df.grade.notna()]
     rep = msk.loc[msk.index.repeat(msk.n_samples.fillna(1).astype(int))].reset_index(drop=True)
     X, y, d = xy(rep, H.FEATURES_FULL)
     groups = d.patient_id.to_numpy()
-    for name, params in [("knn", {"clf__n_neighbors": 1}), ("rf", {"clf__min_samples_leaf": 1})]:
+    for name, params, lab in [("knn", {"clf__n_neighbors": 1}, "1-NN"),
+                              ("rf", {"clf__min_samples_leaf": 1}, "Random forest (leaf size 1)")]:
         fixed = M.make_model(name, SEED)[0].set_params(**params)
-        leaky = _cv_auc(X, y, name, SEED, fixed=fixed)
-        honest = _cv_auc(X, y, name, SEED, groups=groups, fixed=fixed)
-        rows.append({"scenario": f"Record-level split, {len(rep)} records / {msk.shape[0]} patients (MSK)",
-                     "model": name, "honest_auc": honest[0], "leaky_auc": leaky[0],
-                     "honest_f1": honest[2], "leaky_f1": leaky[2]})
+        leaky = _cv_oof(X, y, name, fixed=fixed)
+        honest = _cv_oof(X, y, name, groups=groups, fixed=fixed)
+        rows.append(_leak_row(f"Record-level split, {len(rep)} records / {msk.shape[0]} patients (MSK)", name,
+                              y, honest, y, leaky, groups=groups, label=lab))
     pd.DataFrame(rows).to_csv(RES / "e4_leakage.csv", index=False)
 
 
@@ -306,12 +343,13 @@ def e4(df):
 def e5(df):
     log("E5 calibration, recalibration, decision curves")
     th = np.round(np.arange(0.05, 0.86, 0.01), 2)
-    curves, dca, cal, oe = [], [], [], []
+    curves, dca, cal, oe, mcur = [], [], [], [], []
     _, y, _ = xy(df[df.cohort == "METABRIC"], H.FEATURES_FULL)
     preds = np.load(RES / "e3_preds.npz")
     for name in ["mlr", "ordinal", "xgb"]:
         Pm = np.load(RES / f"e2_oof_{name}.npz")["P"].mean(0)
         sets = [("METABRIC (internal CV)", (y == 2).astype(int), Pm[:, 2])]
+        multi = [("METABRIC (internal CV)", y, Pm)]
         oe.append({"model": name, "set": "METABRIC (internal CV)", **{f"obs_g{k+1}": np.mean(y == k) for k in range(3)},
                    **{f"pred_g{k+1}": Pm[:, k].mean() for k in range(3)}})
         for tgt in CFG["external_full"]:
@@ -321,6 +359,7 @@ def e5(df):
                        **{f"pred_g{k+1}": Pt[:, k].mean() for k in range(3)}})
             y3 = (yt == 2).astype(int)
             sets.append((f"{tgt} (external)", y3, Pt[:, 2]))
+            multi.append((f"{tgt} (external)", yt, Pt))
             # intercept-only recalibration, 2-fold cross-fitted inside the external cohort
             lp = np.log(np.clip(Pt[:, 2], 1e-6, 1 - 1e-6) / (1 - np.clip(Pt[:, 2], 1e-6, 1 - 1e-6)))
             rec = np.zeros_like(lp)
@@ -329,6 +368,11 @@ def e5(df):
                 a0 = sm.GLM(y3[tr], np.ones((len(tr), 1)), family=sm.families.Binomial(), offset=lp[tr]).fit().params[0]
                 rec[te] = 1 / (1 + np.exp(-(lp[te] + a0)))
             sets.append((f"{tgt} (intercept-updated)", y3, rec))
+        for label, yy_, PP in multi:      # S7: smoothed calibration curve for every grade
+            for k in range(3):
+                xs, ys = ev.calibration_curve_lowess((yy_ == k).astype(int), PP[:, k])
+                sel = np.linspace(0, len(xs) - 1, min(len(xs), 200)).astype(int)
+                mcur.append(pd.DataFrame({"model": name, "set": label, "grade": k + 1, "p": xs[sel], "obs": ys[sel]}))
         for label, yy, pp in sets:
             ci, cs = ev.cal_intercept_slope(yy, pp)
             from sklearn.metrics import roc_auc_score
@@ -341,6 +385,7 @@ def e5(df):
             nb["model_name"], nb["set"] = name, label
             dca.append(nb)
     pd.DataFrame(cal).to_csv(RES / "e5_calibration.csv", index=False)
+    pd.concat(mcur).to_csv(RES / "e5_curves_multiclass.csv", index=False)
     pd.DataFrame(oe).to_csv(RES / "e5_oe.csv", index=False)
     pd.concat(curves).to_csv(RES / "e5_curves.csv", index=False)
     pd.concat(dca).to_csv(RES / "e5_dca.csv", index=False)
@@ -531,16 +576,11 @@ def e2mi(df):
                                      StratifiedKFold(K, shuffle=True, random_state=SEED + r).split(X, y))
             for te, p, pr in res:
                 P[r, te], PR[r, te] = p, pr
-        Pm, prior = P.mean(0), PR.mean(0)
-        mm = pd.DataFrame([ev.metrics(y, P[r], PR[r]) for r in range(R)]).mean().to_dict()
-        ci = ev.bootstrap(y, Pm, prior, B=CFG["bootstrap"], seed=SEED)
         zs = np.load(RES / f"e2_oof_{name}.npz")
-        si = pd.DataFrame([ev.metrics(zs["y"], zs["P"][r], zs["PR"][r]) for r in range(zs["P"].shape[0])]).mean().to_dict()
-        row = {"model": name, "method": f"Multiple imputation (m={m}, pooled predictions)", "n": len(y), **mm,
-               "macro_auc_lo": ci["macro_auc"][0], "macro_auc_hi": ci["macro_auc"][1],
-               "params": json.dumps({k: str(v) for k, v in params.items()}), "si_macro_auc": si["macro_auc"]}
-        add_delta(row, y, Pm, zs["P"].mean(0))
-        rows.append(row)
+        si, _, dsi = rep_summary(zs["y"], zs["P"], zs["PR"])          # single in-fold imputation (primary)
+        mm, _, _ = rep_summary(y, P, PR, ref=(si, dsi))               # paired difference: MI - single
+        rows.append({"model": name, "method": f"Multiple imputation (m={m}, pooled predictions)", "n": len(y), **mm,
+                     "params": json.dumps({k: str(v) for k, v in params.items()}), "si_macro_auc": si["macro_auc"]})
         np.savez_compressed(RES / f"e2mi_oof_{name}.npz", P=P, PR=PR, y=y)
         # complete-case sensitivity (tuned, same nested design, fewer patients)
         cc = X.notna().all(axis=1).to_numpy()
@@ -551,13 +591,9 @@ def e2mi(df):
             for tr, te in StratifiedKFold(K, shuffle=True, random_state=SEED + r).split(Xc, yc):
                 est, _ = fit_tuned(name, Xc.iloc[tr], yc[tr], SEED + r)
                 Pc[r, te], PRc[r, te] = est.predict_proba(Xc.iloc[te]), prior_of(yc[tr])
-        mc = pd.DataFrame([ev.metrics(yc, Pc[r], PRc[r]) for r in range(R)]).mean().to_dict()
-        cic = ev.bootstrap(yc, Pc.mean(0), PRc.mean(0), B=CFG["bootstrap"], seed=SEED)
-        rows.append({"model": name, "method": "Complete-case analysis", "n": len(yc), **mc,
-                     "macro_auc_lo": cic["macro_auc"][0], "macro_auc_hi": cic["macro_auc"][1]})
-        si_ci = ev.bootstrap(zs["y"], zs["P"].mean(0), zs["PR"].mean(0), B=CFG["bootstrap"], seed=SEED)
-        rows.append({"model": name, "method": "Single in-fold imputation (primary)", "n": len(y), **si,
-                     "macro_auc_lo": si_ci["macro_auc"][0], "macro_auc_hi": si_ci["macro_auc"][1]})
+        mc, _, _ = rep_summary(yc, Pc, PRc)
+        rows.append({"model": name, "method": "Complete-case analysis", "n": len(yc), **mc})
+        rows.append({"model": name, "method": "Single in-fold imputation (primary)", "n": len(y), **si})
         log(f"   {name}: MI {mm['macro_auc']:.3f}  single {si['macro_auc']:.3f}  CC {mc['macro_auc']:.3f} (n={len(yc)})")
     pd.DataFrame(rows).to_csv(RES / "e2mi.csv", index=False)
 
@@ -590,7 +626,7 @@ def e9(df):
 
     designs = {"clinical": (list(Xc.columns), []), "radiomics": ([], list(rad.columns)),
                "fusion": (list(Xc.columns), list(rad.columns))}
-    out, rows = {}, []
+    out, rows, ref = {}, [], None
     for lab, (cc, rc) in designs.items():
         P = np.zeros((R, len(y), 3))
         PR = np.zeros((R, len(y), 3))
@@ -600,14 +636,11 @@ def e9(df):
                                   cv=StratifiedKFold(3, shuffle=True, random_state=SEED + r),
                                   scoring="neg_log_loss", n_jobs=4).fit(Xf.iloc[tr], y[tr])
                 P[r, te], PR[r, te] = gs.predict_proba(Xf.iloc[te]), prior_of(y[tr])
-        out[lab] = P.mean(0)
-        mm = pd.DataFrame([ev.metrics(y, P[r], PR[r]) for r in range(R)]).mean().to_dict()
-        ci = ev.bootstrap(y, P.mean(0), PR.mean(0), B=CFG["bootstrap"], seed=SEED)
-        row = {"design": lab, "n": len(y), "n_features": len(cc) + len(rc), **mm,
-               **{f"{k}_lo": v[0] for k, v in ci.items()}, **{f"{k}_hi": v[1] for k, v in ci.items()}}
-        if lab != "clinical":
-            add_delta(row, y, P.mean(0), out["clinical"])
-        rows.append(row)
+        out[lab] = P
+        mm, _, dr = rep_summary(y, P, PR, ref=ref)   # paired difference versus the clinical model
+        if lab == "clinical":
+            ref = (mm, dr)
+        rows.append({"design": lab, "n": len(y), "n_features": len(cc) + len(rc), **mm})
         log(f"   {lab:9s} macroAUC={mm['macro_auc']:.3f}  G3-AUC={mm['g3_auc']:.3f}")
     pd.DataFrame(rows).to_csv(RES / "e9_duke_radiomics.csv", index=False)
     np.savez_compressed(RES / "e9_oof.npz", y=y, **out)
@@ -626,8 +659,262 @@ def e10(df):
     log(f"   required n = {s_['n_required']:.0f}; available {s_['n_available']}")
 
 
+# ----------------------------------------------------------------------------- E11
+def e11(df):
+    """S4: the fitted models, published. Multinomial LR and the proportional-odds model are tuned and
+    fitted on all METABRIC patients exactly as the frozen external-validation models of E3 (in-pipeline
+    imputation, tuned penalty); coefficients are exported on the original predictor scale with
+    bootstrap 95% CIs (patients resampled, whole pipeline refitted at the tuned penalty)."""
+    log("E11 fitted LR coefficients (original scale, bootstrap CIs) + worked example")
+    from joblib import Parallel, delayed
+    dev = df[df.cohort == CFG["dev_cohort"]]
+    B = CFG["bootstrap"]
+    tabs, info = [], {}
+    ex = CFG["worked_example"]
+    for fs, feats in [("full", H.FEATURES_FULL), ("core", H.FEATURES_CORE)]:
+        X, y, _ = xy(dev, feats)
+        cols = list(X.columns)
+        Xex = M.design(pd.DataFrame([ex]), feats)
+        for name in ["mlr", "ordinal"]:
+            est, bp = fit_tuned(name, X, y, SEED, inner=5)
+            tab = M.coef_table(est, cols)
+
+            def one(b, est=est, X=X, y=y, cols=cols):
+                i = np.random.default_rng([SEED, b]).integers(0, len(y), len(y))
+                return M.coef_table(clone(est).fit(X.iloc[i], y[i]), cols).coefficient.to_numpy()
+
+            bs = np.array(Parallel(n_jobs=4)(delayed(one)(b) for b in range(B)))
+            tab["lo"], tab["hi"] = np.percentile(bs, [2.5, 97.5], axis=0)
+            tab.insert(0, "model", name)
+            tab.insert(0, "features", fs)
+            tabs.append(tab)
+            pex = M.predict_from_table(tab, Xex)[0]
+            assert np.allclose(pex, est.predict_proba(Xex)[0], atol=1e-6)
+            info[f"{fs}|{name}"] = {"params": {k: str(v) for k, v in bp.items()}, "n": int(len(y)),
+                                    "train_prevalence": prior_of(y).tolist(), "terms": cols,
+                                    "example_p": pex.tolist()}
+            log(f"   {fs:4s} {name:7s} example P(G1,G2,G3) = {np.round(pex, 3)}")
+    pd.concat(tabs).to_csv(RES / "e11_lr_coefficients.csv", index=False)
+    json.dump({"worked_example": ex, "models": info, "bootstrap": B,
+               "note": "P(G_k) = softmax(intercept_k + x.b_k) for mlr; P(grade<=k) = expit(cut_k - x.b) for ordinal; "
+                       "predictors on their original scale; histology dummies vs ductal/NST."},
+              open(RES / "e11_model.json", "w"), indent=2)
+
+
+# ----------------------------------------------------------------------------- E12
+def _utility_frame(df):
+    """METABRIC patients with grade, complete grade predictors, tumour size, node count and BCSS."""
+    d = df[(df.cohort == CFG["dev_cohort"]) & df.grade.notna()].copy()
+    need = H.FEATURES_FULL + ["size_mm", "nodes_pos", "os_months", "bcss_event"]
+    d = d[d[need].notna().all(axis=1) & (d.os_months > 0)].reset_index(drop=True)
+    return d
+
+
+def _utility_data(d):
+    from bcgrade import survival as S, utility as U
+    Xg = M.design(d, H.FEATURES_FULL).to_numpy(float)
+    t, e = d.os_months.to_numpy(float), d.bcss_event.to_numpy(float)
+    return {"grade": d.grade.to_numpy().astype(int), "Xg": Xg,
+            "Xo": np.column_stack([d.size_mm / 10, U.node_stage(d.nodes_pos)]),
+            "time": t, "event": e, "cumhaz": S.nelson_aalen(t, e), "age": d.age.to_numpy(float),
+            "er": d.er.to_numpy(float), "her2": d.her2.to_numpy(float), "size_mm": d.size_mm.to_numpy(float),
+            "nodes_pos": d.nodes_pos.to_numpy(float)}
+
+
+def _modal_C():
+    hp = pd.read_csv(RES / "e2_hyperparams.csv")
+    return float(hp[hp.model == "mlr"]["clf__C"].astype(float).mode().iloc[0])
+
+
+def e12(df):
+    """S11: utility demonstration -- masked-grade imputation in METABRIC and a Cox model of BCSS."""
+    log("E12 utility: masked-grade imputation and breast-cancer-specific survival (METABRIC)")
+    from joblib import Parallel, delayed
+    from bcgrade import utility as U
+    cfg = CFG["utility"]
+    d = _utility_frame(df)
+    D = _utility_data(d)
+    C = _modal_C()
+    full = U.full_data(D)
+    terms = ["g2_vs_g1", "g3_vs_g1"]
+    scen = [("mcar", r, {}) for r in cfg["mcar_rates"]] + [("mar", cfg["mar"]["rate"], cfg["mar"]),
+                                                          ("mnar", cfg["mnar"]["rate"], cfg["mnar"])]
+    rows, reps = [], cfg["reps"]
+    for si, (mech, rate, pars) in enumerate(scen):
+        res = Parallel(n_jobs=4)(delayed(U.one_rep)(D, mech, rate, pars, cfg["m"], C, [SEED, si, r])
+                                 for r in range(reps))
+        for meth in U.METHODS:
+            if meth == "full":
+                for j, t in enumerate(terms):
+                    rows.append({"mechanism": mech, "rate": rate, "method": meth, "term": t, "reps": reps,
+                                 "n": len(d), "events": int(D["event"].sum()), "mean_loghr": full["b"][j],
+                                 "bias": 0.0, "mean_se": full["se"][j], "c_index": full["c"]})
+                continue
+            b = np.array([r[meth]["b"] for r in res])
+            lo = np.array([r[meth]["lo"] for r in res])
+            hi = np.array([r[meth]["hi"] for r in res])
+            se = np.array([r[meth]["se"] for r in res])
+            cc = np.array([r[meth]["c"] for r in res])
+            ag = np.array([[r[meth]["npi_agree"], r[meth]["npi_kappa"]] for r in res], float)
+            for j, t in enumerate(terms):
+                err = b[:, j] - full["b"][j]
+                cov = (lo[:, j] <= full["b"][j]) & (full["b"][j] <= hi[:, j])
+                rows.append({"mechanism": mech, "rate": rate, "method": meth, "term": t, "reps": reps,
+                             "n": float(np.mean([r[meth]["n"] for r in res])), "events": int(D["event"].sum()),
+                             "mean_loghr": b[:, j].mean(), "bias": err.mean(), "bias_mcse": err.std(ddof=1) / np.sqrt(reps),
+                             "emp_se": b[:, j].std(ddof=1), "mean_se": se[:, j].mean(),
+                             "rmse": np.sqrt(np.mean(err ** 2)), "coverage": cov.mean(),
+                             "coverage_mcse": np.sqrt(cov.mean() * (1 - cov.mean()) / reps),
+                             "se_ratio": se[:, j].mean() / full["se"][j],
+                             "c_index": cc.mean(), "c_mcse": cc.std(ddof=1) / np.sqrt(reps),
+                             "npi_agree": np.nanmean(ag[:, 0]) if np.isfinite(ag[:, 0]).any() else np.nan,
+                             "npi_agree_mcse": np.nanstd(ag[:, 0], ddof=1) / np.sqrt(reps) if np.isfinite(ag[:, 0]).any() else np.nan,
+                             "npi_kappa": np.nanmean(ag[:, 1]) if np.isfinite(ag[:, 1]).any() else np.nan,
+                             "npi_kappa_mcse": np.nanstd(ag[:, 1], ddof=1) / np.sqrt(reps) if np.isfinite(ag[:, 1]).any() else np.nan})
+        log(f"   {mech} {rate:.0%} done")
+    pd.DataFrame(rows).to_csv(RES / "e12_imputation.csv", index=False)
+    json.dump({"n": len(d), "events": int(D["event"].sum()), "reps": reps, "m": cfg["m"], "C": C,
+               "median_followup_months": float(np.median(D["time"])),
+               "grade_share": prior_of(D["grade"] - 1).tolist(),
+               "full_loghr": full["b"].tolist(), "full_se": full["se"].tolist(), "full_c": full["c"]},
+              open(RES / "e12_info.json", "w"), indent=2)
+
+
+# ----------------------------------------------------------------------------- E13
+def e13(df):
+    """S12 (exploratory): re-stratifying histological grade 2 by the model's out-of-fold P(grade 3).
+    Pre-specified cut: P(grade 3) at or above the METABRIC grade-3 prevalence; tertiles as sensitivity."""
+    log("E13 grade-2 re-stratification and BCSS (exploratory)")
+    from bcgrade import survival as S, utility as U
+    _, y, d = xy(df[df.cohort == CFG["dev_cohort"]], H.FEATURES_FULL)
+    z = np.load(RES / "e2_oof_mlr.npz")
+    assert np.array_equal(z["y"], y)
+    p3 = z["P"].mean(0)[:, 2]
+    prev3 = float(np.mean(y == 2))
+    ok = ((y == 1) & d[["os_months", "bcss_event", "size_mm", "nodes_pos", "age", "er", "her2"]].notna().all(axis=1).to_numpy()
+          & (d.os_months > 0).to_numpy())
+    g = d[ok].reset_index(drop=True)
+    p = p3[ok]
+    t, e = g.os_months.to_numpy(float), g.bcss_event.to_numpy(float)
+    npi_part = np.column_stack([g.size_mm / 10, U.node_stage(g.nodes_pos)])
+    clin = np.column_stack([g.age / 10, g.size_mm / 10, U.node_stage(g.nodes_pos), g.er, g.her2])
+    high = (p >= prev3).astype(float)
+    ter = np.digitize(p, np.quantile(p, [1 / 3, 2 / 3]))
+    rows = []
+
+    def add(label, x, adj, adj_label, k=1):
+        X = np.column_stack([x] + ([adj] if adj is not None else []))
+        b, se, _ = S.cox_fit(t, e, X)
+        for j in range(k):
+            rows.append({"contrast": label if k == 1 else f"{label} ({['middle', 'top'][j]} vs bottom)",
+                         "adjustment": adj_label, "n": len(t), "events": int(e.sum()),
+                         "hr": np.exp(b[j]), "lo": np.exp(b[j] - 1.96 * se[j]), "hi": np.exp(b[j] + 1.96 * se[j]),
+                         "p": float(2 * (1 - __import__("scipy.stats").stats.norm.cdf(abs(b[j] / se[j]))))})
+
+    for adj, lab in [(None, "unadjusted"), (npi_part, "tumour size + node stage (NPI components other than grade)"),
+                     (clin, "age, tumour size, node stage, ER, HER2")]:
+        add("High vs low predicted P(grade 3)", high, adj, lab)
+        add("Tertile of P(grade 3)", np.column_stack([(ter == 1), (ter == 2)]).astype(float), adj, lab, k=2)
+        add("Per 0.10 higher P(grade 3)", p * 10, adj, lab)
+    pd.DataFrame(rows).to_csv(RES / "e13_grade2.csv", index=False)
+    km = []
+    for lab, m in [("low", high == 0), ("high", high == 1)]:
+        ut, sv, nr = S.kaplan_meier(t[m], e[m])
+        km.append(pd.DataFrame({"group": lab, "time": ut, "surv": sv, "n_risk": nr}))
+    # reference curves: histological grade 1 and 3 in the same cohort
+    for lab, k in [("grade1", 0), ("grade3", 2)]:
+        m = (y == k) & d[["os_months", "bcss_event"]].notna().all(axis=1).to_numpy() & (d.os_months > 0).to_numpy()
+        ut, sv, nr = S.kaplan_meier(d.os_months.to_numpy(float)[m], d.bcss_event.to_numpy(float)[m])
+        km.append(pd.DataFrame({"group": lab, "time": ut, "surv": sv, "n_risk": nr}))
+    km = pd.concat(km)
+    km.to_csv(RES / "e13_km.csv", index=False)
+    s10 = {gname: float(gg[gg.time <= 120].surv.iloc[-1]) for gname, gg in km.groupby("group")}
+    json.dump({"n": int(len(t)), "events": int(e.sum()), "cut": prev3, "n_high": int(high.sum()),
+               "events_high": int(e[high == 1].sum()), "events_low": int(e[high == 0].sum()),
+               "bcss10": s10}, open(RES / "e13_info.json", "w"), indent=2)
+
+
+# ----------------------------------------------------------------------------- E14
+def e14(df):
+    """S13: pooled development (METABRIC + MSK-2018 + Duke; full set) with cohort-specific intercepts and
+    internal-external cross-validation (IECV: leave one cohort out). A held-out cohort is predicted at
+    the patient-weighted average of the training-cohort intercepts. Also: Riley/Pate sample size for
+    the pooled data and the pooled model's coefficients."""
+    log("E14 pooled development with internal-external cross-validation")
+    cohorts = CFG["pooled_dev"]
+    pool = df[df.cohort.isin(cohorts) & df.grade.notna()].reset_index(drop=True)
+    X, y, d = xy(pool, H.FEATURES_FULL)
+    coh = d.cohort.to_numpy()
+    preds = np.load(RES / "e3_preds.npz")
+    prior_dev = prior_of(y[coh == CFG["dev_cohort"]])
+    rows = []
+
+    def with_cohort(Xa, ca, train_cohorts, means=None):
+        Xa = Xa.copy()
+        for c in train_cohorts:
+            Xa[f"cohort_{c}"] = (ca == c).astype(float) if means is None else means[c]
+        return Xa
+
+    store = {}
+    for held in cohorts:
+        trc = [c for c in cohorts if c != held]
+        tr, te = coh != held, coh == held
+        Xtr = with_cohort(X[tr], coh[tr], trc)
+        est, bp = fit_tuned("mlr", Xtr, y[tr], SEED, inner=5)
+        Xte = with_cohort(X[te], coh[te], trc, means={c: float(np.mean(coh[tr] == c)) for c in trc})
+        P = est.predict_proba(Xte)
+        prior = prior_of(y[tr])
+        m = ev.metrics(y[te], P, prior)
+        m.update(ev.bootstrap_with_se(y[te], P, prior, B=CFG["bootstrap"], seed=SEED))
+        m["g3_cal_int_se"] = ev.cal_intercept_se((y[te] == 2).astype(int), P[:, 2])[1]
+        row = {"design": "IECV pooled (cohort intercepts)", "target": held, "n": int(te.sum()),
+               "n_train": int(tr.sum()), "train": "+".join(trc), **m}
+        key = f"full|mlr|{held}"
+        if key in preds:
+            a = preds[key]
+            assert np.array_equal(a[:, 0].astype(int), y[te])
+            add_delta(row, y[te], P, a[:, 1:])
+            m0 = ev.metrics(y[te], a[:, 1:], prior_dev)
+            m0.update(ev.bootstrap_with_se(y[te], a[:, 1:], prior_dev, B=CFG["bootstrap"], seed=SEED))
+            rows.append({"design": "METABRIC only (frozen)", "target": held, "n": int(te.sum()),
+                         "n_train": int((coh == CFG["dev_cohort"]).sum()), "train": CFG["dev_cohort"], **m0})
+        rows.append(row)
+        store[held] = np.concatenate([y[te][:, None], P], 1)
+        log(f"   held-out {held:9s} macroAUC={m['macro_auc']:.3f}  G3 cal. intercept={m['g3_cal_int']:+.2f}")
+    pd.DataFrame(rows).to_csv(RES / "e14_iecv.csv", index=False)
+    np.savez_compressed(RES / "e14_preds.npz", **store)
+    # meta-analysis of the IECV estimates across the three held-out cohorts
+    g = pd.DataFrame(rows)
+    g = g[g.design.str.startswith("IECV")]
+    meta = []
+    for q in ev.AUC_KEYS:
+        r = ev.reml_meta(ev.logit(g[q]), g[f"{q}_lse"])
+        meta.append({"quantity": q, "k": r["k"], **{a: float(ev.expit(r[b])) for a, b in
+                                                    [("est", "mu"), ("lo", "lo"), ("hi", "hi"), ("pi_lo", "pi_lo"), ("pi_hi", "pi_hi")]},
+                     "tau2": r["tau2"]})
+    r = ev.reml_meta(g.g3_cal_int, g.g3_cal_int_se)
+    meta.append({"quantity": "g3_cal_int", "k": r["k"], "est": r["mu"], "lo": r["lo"], "hi": r["hi"],
+                 "pi_lo": r["pi_lo"], "pi_hi": r["pi_hi"], "tau2": r["tau2"]})
+    pd.DataFrame(meta).to_csv(RES / "e14_meta.csv", index=False)
+    # pooled model on all three cohorts: out-of-fold predictions for the sample-size calculation, coefficients
+    Xall = with_cohort(X, coh, cohorts[1:])  # reference cohort = the development cohort
+    Poof = np.zeros((len(y), 3))
+    for tr, te in StratifiedKFold(CFG["cv"]["outer_folds"], shuffle=True, random_state=SEED).split(Xall, y):
+        est, _ = fit_tuned("mlr", Xall.iloc[tr], y[tr], SEED)
+        Poof[te] = est.predict_proba(Xall.iloc[te])
+    npar = CFG["sample_size"]["n_params"] + len(cohorts) - 1
+    t, s_ = ev.multinomial_sample_size(y, Poof, npar, CFG["sample_size"]["shrinkage"], CFG["sample_size"]["delta"])
+    t.to_csv(RES / "e14_sample_size_pairs.csv", index=False)
+    s_.update({"n_params": npar, "met": bool(s_["n_required"] <= s_["n_available"]),
+               "cohorts": cohorts, "n_by_cohort": {c: int((coh == c).sum()) for c in cohorts}})
+    json.dump(s_, open(RES / "sample_size_pooled.json", "w"), indent=2)
+    est, bp = fit_tuned("mlr", Xall, y, SEED, inner=5)
+    M.coef_table(est, list(Xall.columns)).to_csv(RES / "e14_pooled_coefficients.csv", index=False)
+    log(f"   pooled n = {len(y)}; required n = {s_['n_required']:.0f} ({'met' if s_['met'] else 'not met'})")
+
+
 STAGES = {"e1": e1, "e2": e2, "e2s": e2s, "e3": e3, "e4": e4, "e5": e5, "e6": e6, "e7": e7, "e8": e8, "e2mi": e2mi, "e9": e9, "e2opt": e2opt,
-          "e10": e10}
+          "e10": e10, "e11": e11, "e12": e12, "e13": e13, "e14": e14}
 
 if __name__ == "__main__":
     which = sys.argv[1:] or ["all"]

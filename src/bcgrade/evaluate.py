@@ -57,8 +57,11 @@ def metrics(y, P, prior, weights=None, calib=True):
     y3 = (y == 2).astype(int)
     out["g3_auc"] = (roc_auc_score(y3, P[:, 2], sample_weight=w) if 0 < y3.sum() < len(y3) else np.nan)
     out["g3_brier"] = np.average((P[:, 2] - y3) ** 2, weights=w)
+    if w is None:
+        out["orc"] = orc(y, P)
     if calib and w is None:
         out["g3_cal_int"], out["g3_cal_slope"] = cal_intercept_slope(y3, P[:, 2])
+        out.update(multinomial_recalibration(y, P))
     return out
 
 
@@ -83,11 +86,15 @@ def fast_metrics(y, P, prior):
         fn = np.sum((yhat != k) & (y == k))
         f1.append(0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn))
     return {"macro_auc": np.mean(aucs), "g3_auc": aucs[2], "macro_f1": np.mean(f1),
-            "brier": np.mean(((P - np.eye(3)[y]) ** 2).sum(1))}
+            "brier": np.mean(((P - np.eye(3)[y]) ** 2).sum(1)), "orc": orc(y, P)}
 
 
-def bootstrap(y, P, prior, keys=("macro_auc", "macro_f1", "g3_auc", "brier"), B=1000, seed=0):
-    """Patient-level percentile bootstrap."""
+BOOT_KEYS = ("macro_auc", "macro_f1", "g3_auc", "brier", "orc")
+AUC_KEYS = ("macro_auc", "g3_auc", "orc")
+
+
+def bootstrap_draws(y, P, prior, keys=BOOT_KEYS, B=1000, seed=0):
+    """Patient-level bootstrap draws {metric: array}; resamples without all three grades are skipped."""
     rng = np.random.default_rng(seed)
     n = len(y)
     y, P = np.asarray(y).astype(int), np.asarray(P)
@@ -100,7 +107,221 @@ def bootstrap(y, P, prior, keys=("macro_auc", "macro_f1", "g3_auc", "brier"), B=
         m = fast_metrics(y[i], P[i], prior[i] if prior.ndim == 2 else prior)
         for k in keys:
             res[k].append(m[k])
-    return {k: tuple(np.nanpercentile(v, [2.5, 97.5])) for k, v in res.items()}
+    return {k: np.asarray(v, float) for k, v in res.items()}
+
+
+def bootstrap(y, P, prior, keys=BOOT_KEYS, B=1000, seed=0):
+    """Patient-level percentile bootstrap."""
+    d = bootstrap_draws(y, P, prior, keys, B, seed)
+    return {k: tuple(np.nanpercentile(v, [2.5, 97.5])) for k, v in d.items()}
+
+
+def logit(p):
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
+
+
+def expit(x):
+    return 1 / (1 + np.exp(-np.asarray(x, float)))
+
+
+def bootstrap_with_se(y, P, prior, B=1000, seed=0):
+    """Percentile CIs for BOOT_KEYS plus the bootstrap standard error of logit(AUC) for the AUC-type
+    measures (input to the random-effects meta-analysis of external performance)."""
+    d = bootstrap_draws(y, P, prior, BOOT_KEYS, B, seed)
+    out = {}
+    for k, v in d.items():
+        out[f"{k}_lo"], out[f"{k}_hi"] = np.nanpercentile(v, [2.5, 97.5])
+    for k in AUC_KEYS:
+        out[f"{k}_lse"] = float(np.nanstd(logit(d[k]), ddof=1))
+    return out
+
+
+# ------------------------------------------------------------------ ordinal c-index
+def orc(y, P):
+    """Ordinal c-index (ORC; Van Calster et al., Biom J 2012): the mean, over all pairs of outcome
+    categories, of the c-statistic of one ordinal score among patients in either category. The score
+    is the expected grade, sum_k k * p_k, so the measure applies to every model in the ladder.
+    0.5 = no ordinal discrimination; 1 = perfect ordering."""
+    y = np.asarray(y).astype(int)
+    P = np.asarray(P, float)
+    s = P @ np.arange(P.shape[1])
+    vals = []
+    for i in range(P.shape[1]):
+        for j in range(i + 1, P.shape[1]):
+            m = (y == i) | (y == j)
+            vals.append(fast_auc((y[m] == j).astype(int), s[m]))
+    return float(np.nanmean(vals)) if np.isfinite(vals).any() else np.nan
+
+
+# ------------------------------------------------------------------ multinomial calibration
+def multinomial_recalibration(y, P, ref=0):
+    """Multinomial logistic recalibration (Van Hoorde et al., Stat Med 2014).
+    With LP_k = log(p_k / p_ref), fit  log(P(Y=k)/P(Y=ref)) = a_k + sum_j b_kj LP_j.
+    Calibration intercepts: a_k with B fixed at the identity (perfect: 0).
+    Calibration slopes: the diagonal b_kk of the freely estimated B (perfect: 1; off-diagonals 0).
+    Returns {mcal_int_g2, mcal_int_g3, mcal_slope_g2, mcal_slope_g3} for the three-grade problem."""
+    from scipy.optimize import minimize
+    nan = {"mcal_int_g2": np.nan, "mcal_int_g3": np.nan, "mcal_slope_g2": np.nan, "mcal_slope_g3": np.nan}
+    y = np.asarray(y).astype(int)
+    P = np.clip(np.asarray(P, float), 1e-9, 1)
+    K = P.shape[1]
+    if len(np.unique(y)) < K:
+        return nan
+    others = [k for k in range(K) if k != ref]
+    LP = np.log(P[:, others] / P[:, [ref]])
+    Y = np.column_stack([(y == k) for k in others]).astype(float)
+    n, q = LP.shape
+
+    def nll_grad(a, Bm):
+        eta = a[None, :] + LP @ Bm.T
+        mx = np.maximum(eta.max(1), 0)
+        lse = mx + np.log(np.exp(-mx) + np.exp(eta - mx[:, None]).sum(1))
+        pr = np.exp(eta - lse[:, None])
+        return -(Y * eta).sum() + lse.sum(), pr - Y
+
+    def f_int(a):
+        v, r = nll_grad(a, np.eye(q))
+        return v / n, r.sum(0) / n
+
+    def f_full(w):
+        a, Bm = w[:q], w[q:].reshape(q, q)
+        v, r = nll_grad(a, Bm)
+        return v / n, np.concatenate([r.sum(0), (r.T @ LP).ravel()]) / n
+
+    try:
+        ri = minimize(f_int, np.zeros(q), jac=True, method="BFGS")
+        rf = minimize(f_full, np.concatenate([np.zeros(q), np.eye(q).ravel()]), jac=True, method="BFGS")
+        Bm = rf.x[q:].reshape(q, q)
+        return {"mcal_int_g2": ri.x[0], "mcal_int_g3": ri.x[1], "mcal_slope_g2": Bm[0, 0], "mcal_slope_g3": Bm[1, 1]}
+    except Exception:  # noqa: BLE001
+        return nan
+
+
+def cal_intercept_se(y, p):
+    """Calibration-in-the-large for a binary outcome with its model-based standard error."""
+    import statsmodels.api as sm
+    lp = logit(p)
+    try:
+        f = sm.GLM(y, np.ones((len(y), 1)), family=sm.families.Binomial(), offset=lp).fit()
+        return float(f.params[0]), float(f.bse[0])
+    except Exception:  # noqa: BLE001
+        return np.nan, np.nan
+
+
+# ------------------------------------------------------------------ repeated-CV bootstrap (one estimator)
+def repeat_boot_draws(y, P, PR, B=1000, seed=0):
+    """Bootstrap of the *mean over repeats of per-repeat metrics* for repeated cross-validation.
+    P, PR: (R, n, 3). Each resample draws patients once and applies the same indices to every repeat,
+    so the statistic is exactly the estimator reported as the point estimate. Draws for two models
+    made with the same seed use the same patients and can be subtracted for a paired comparison.
+    Resamples lacking a grade are NaN (kept, so draws stay aligned between models)."""
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y).astype(int)
+    R, n = P.shape[0], len(y)
+    out = {k: np.full(B, np.nan) for k in BOOT_KEYS}
+    for b in range(B):
+        i = rng.integers(0, n, n)
+        yi = y[i]
+        if len(np.unique(yi)) < 3:
+            continue
+        acc = {k: 0.0 for k in BOOT_KEYS}
+        for r in range(R):
+            m = fast_metrics(yi, P[r][i], PR[r][i])
+            for k in BOOT_KEYS:
+                acc[k] += m[k]
+        for k in BOOT_KEYS:
+            out[k][b] = acc[k] / R
+    return out
+
+
+def paired_from_draws(est, d):
+    """(estimate, lo, hi, two-sided bootstrap p) from a point estimate and paired bootstrap differences."""
+    d = d[np.isfinite(d)]
+    lo, hi = np.percentile(d, [2.5, 97.5])
+    p = min(1.0, 2 * min(np.mean(d <= 0), np.mean(d >= 0)))
+    return est, lo, hi, p
+
+
+def macro_auc_rep(y, P):
+    """Mean over repeats of the macro one-vs-rest AUC. P: (R, n, 3)."""
+    return float(np.mean([np.mean([fast_auc((y == k).astype(int), P[r][:, k]) for k in range(3)])
+                          for r in range(P.shape[0])]))
+
+
+def boot_inflation(yh, Ph, yl, Pl, B=1000, seed=0, groups=None, paired=True):
+    """Bootstrap CI of leakage inflation = macro-AUC(leaky) - macro-AUC(honest), each the mean over
+    CV repeats. paired=True: both arms hold the same rows and the same resampled units are used for
+    both (units = rows, or patients when ``groups`` is given: a cluster bootstrap). paired=False: the
+    arms hold different rows (pre-split SMOTE: the leaky arm is scored on the resampled data set) and
+    are resampled independently; synthetic rows are then treated as independent records."""
+    rng = np.random.default_rng(seed)
+    yh, yl = np.asarray(yh).astype(int), np.asarray(yl).astype(int)
+    if groups is not None:
+        codes = pd.factorize(np.asarray(groups))[0]
+        order = np.argsort(codes, kind="stable")
+        starts = np.searchsorted(codes[order], np.arange(codes.max() + 2))
+        rows = [order[starts[g]:starts[g + 1]] for g in range(codes.max() + 1)]
+    d = []
+    for _ in range(B):
+        if paired and groups is None:
+            ih = il = rng.integers(0, len(yh), len(yh))
+        elif paired:
+            ih = il = np.concatenate([rows[g] for g in rng.integers(0, len(rows), len(rows))])
+        else:
+            ih, il = rng.integers(0, len(yh), len(yh)), rng.integers(0, len(yl), len(yl))
+        if len(np.unique(yh[ih])) < 3 or len(np.unique(yl[il])) < 3:
+            continue
+        d.append(macro_auc_rep(yl[il], Pl[:, il]) - macro_auc_rep(yh[ih], Ph[:, ih]))
+    lo, hi = np.percentile(d, [2.5, 97.5])
+    return macro_auc_rep(yl, Pl) - macro_auc_rep(yh, Ph), lo, hi
+
+
+# ------------------------------------------------------------------ random-effects meta-analysis
+def reml_meta(theta, se):
+    """Random-effects meta-analysis of study estimates ``theta`` with standard errors ``se``.
+    tau^2 by restricted maximum likelihood (Fisher scoring from the DerSimonian-Laird start);
+    95% CI by Hartung-Knapp (t, k-1 d.f.; never narrower than the Wald interval);
+    95% prediction interval mu +/- t_{k-2} sqrt(tau^2 + se_mu^2) (Higgins 2009; Riley 2011), which
+    needs k >= 3 and is NaN otherwise."""
+    from scipy import stats
+    th, v = np.asarray(theta, float), np.asarray(se, float) ** 2
+    ok = np.isfinite(th) & np.isfinite(v) & (v > 0)
+    th, v = th[ok], v[ok]
+    k = len(th)
+    nan = np.nan
+    if k == 0:
+        return {"k": 0, "mu": nan, "se": nan, "lo": nan, "hi": nan, "pi_lo": nan, "pi_hi": nan, "tau2": nan, "i2": nan}
+    w = 1 / v
+    fe = np.sum(w * th) / w.sum()
+    Q = np.sum(w * (th - fe) ** 2)
+    tau2 = max(0.0, (Q - (k - 1)) / (w.sum() - (w ** 2).sum() / w.sum())) if k > 1 else 0.0
+    for _ in range(200):
+        if k < 2:
+            break
+        ws = 1 / (v + tau2)
+        mu = np.sum(ws * th) / ws.sum()
+        new = max(0.0, np.sum(ws ** 2 * ((th - mu) ** 2 - v)) / np.sum(ws ** 2) + 1 / ws.sum())
+        if abs(new - tau2) < 1e-10:
+            tau2 = new
+            break
+        tau2 = new
+    ws = 1 / (v + tau2)
+    mu = np.sum(ws * th) / ws.sum()
+    se_w = np.sqrt(1 / ws.sum())
+    if k > 1:
+        se_hk = np.sqrt(np.sum(ws * (th - mu) ** 2) / ((k - 1) * ws.sum()))
+        se_mu = max(se_hk, se_w)
+        t = stats.t.ppf(0.975, k - 1)
+    else:
+        se_mu, t = se_w, 1.96
+    out = {"k": k, "mu": mu, "se": se_mu, "lo": mu - t * se_mu, "hi": mu + t * se_mu, "pi_lo": nan, "pi_hi": nan,
+           "tau2": tau2, "i2": (max(0.0, (Q - (k - 1)) / Q) if k > 1 and Q > 0 else 0.0)}
+    if k >= 3:
+        tp = stats.t.ppf(0.975, k - 2)
+        half = tp * np.sqrt(tau2 + se_mu ** 2)
+        out["pi_lo"], out["pi_hi"] = mu - half, mu + half
+    return out
 
 
 def net_benefit(y, p, thresholds):
