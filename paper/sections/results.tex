@@ -114,10 +114,11 @@ of patients with a high predicted probability of grade~3 had worse survival (haz
 \begin{table}[htbp]\centering\small
 \caption{Handling a missing grade in a Cox model of breast-cancer-specific survival (METABRIC;
 grade masked in 40\% of patients; \ImpReps{} repetitions per scenario). Hazard ratio (HR) of
-grade~3 against grade~1. Bias is the mean difference in log HR from the full-data estimate
-(MCSE = Monte-Carlo standard error); HR ratio = exp(bias); coverage = share of 95\% CIs containing
-the full-data estimate. MCAR, MAR, MNAR = missing completely at random, at random, not at random;
-MI = multiple imputation; NPI = Nottingham Prognostic Index.}\label{tab:imp}
+grade~3 against grade~1 (full data: \ImpFullHrGThree). Bias is the mean difference in log HR from
+the full-data estimate (MCSE = Monte-Carlo standard error); HR ratio = exp(bias); RMSE =
+root-mean-square error. MCAR, MAR, MNAR = missing completely at random, at random, not at random;
+NPI = Nottingham Prognostic Index group among patients with a masked grade ($\kappa_w$ =
+quadratic-weighted $\kappa$).}\label{tab:imp}
 \tabfit{\input{generated/tab_imputation.tex}}
 \end{table}
 

@@ -1001,7 +1001,16 @@ def imp_table(sub, name, terms):
     save_tab(name, "\n".join(t[:-1] + ["\\bottomrule", "\\end{tabular}"]))
 
 
-imp_table(im[im.rate == 0.4], "tab_imputation", ["g3_vs_g1"])
+# main-text table: grade 3 vs grade 1, 40% masked, the columns the text uses
+tm = ["\\begin{tabular}{llrrrr}", "\\toprule",
+      "Masking & Strategy & Bias, log HR (MCSE) & HR ratio & RMSE & NPI group agreement ($\\kappa_w$) \\\\", "\\midrule"]
+for sc, g in im[im.rate == 0.4].groupby("scen", sort=False):
+    for k, m in enumerate(mm for mm in METHODS if mm != "full"):
+        r = g[(g.method == m) & (g.term == "g3_vs_g1")].iloc[0]
+        ag = "--" if pd.isna(r.npi_agree) else f"{100*r.npi_agree:.0f}\\% ({r.npi_kappa:.2f})"
+        tm.append(f"{sc if k == 0 else ''} & {METHOD_LABELS[m]} & {r.bias:+.3f} ({r.bias_mcse:.3f}) & {np.exp(r.bias):.2f} & {r.rmse:.3f} & {ag} \\\\")
+    tm.append("\\addlinespace")
+save_tab("tab_imputation", "\n".join(tm[:-1] + ["\\bottomrule", "\\end{tabular}"]))
 imp_table(im, "tab_imputation_full", ["g2_vs_g1", "g3_vs_g1"])
 ix = im.set_index(["mechanism", "rate", "method", "term"])
 mac("ImpN", iminfo["n"], "{:d}")

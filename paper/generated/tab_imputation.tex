@@ -1,26 +1,23 @@
-\begin{tabular}{lllrrrrrrr}
+\begin{tabular}{llrrrr}
 \toprule
-Masking & Strategy & HR & Bias, log HR (MCSE) & HR ratio & Empirical SE & RMSE & Coverage & C-index & NPI group agreement ($\kappa_w$) \\
+Masking & Strategy & Bias, log HR (MCSE) & HR ratio & RMSE & NPI group agreement ($\kappa_w$) \\
 \midrule
-MCAR, 40\% & Full data (grade known) & G3 vs G1 & 0 (ref.; HR 2.17) & 1.00 & 0.216 & -- & -- & 0.694 & -- \\
- & Complete-case analysis & G3 vs G1 & +0.020 (0.012) & 1.02 & 0.177 & 0.177 & 100.0\% & 0.695 & -- \\
- & Assume grade 2 & G3 vs G1 & -0.023 (0.013) & 0.98 & 0.182 & 0.183 & 100.0\% & 0.691 & 71.9\% (0.69) \\
- & LR, single imputation (most probable grade) & G3 vs G1 & +0.008 (0.013) & 1.01 & 0.180 & 0.180 & 100.0\% & 0.693 & 80.9\% (0.80) \\
- & LR, multiple imputation (no outcome) & G3 vs G1 & -0.284 (0.006) & 0.75 & 0.089 & 0.298 & 96.5\% & 0.691 & 73.5\% (0.71) \\
- & Multiple imputation with outcome (event + Nelson--Aalen) & G3 vs G1 & +0.005 (0.012) & 1.01 & 0.167 & 0.167 & 100.0\% & 0.695 & 73.6\% (0.71) \\
+MCAR, 40\% & Complete-case analysis & +0.020 (0.012) & 1.02 & 0.177 & -- \\
+ & Assume grade 2 & -0.023 (0.013) & 0.98 & 0.183 & 72\% (0.69) \\
+ & LR, single imputation (most probable grade) & +0.008 (0.013) & 1.01 & 0.180 & 81\% (0.80) \\
+ & LR, multiple imputation (no outcome) & -0.284 (0.006) & 0.75 & 0.298 & 74\% (0.71) \\
+ & Multiple imputation with outcome (event + Nelson--Aalen) & +0.005 (0.012) & 1.01 & 0.167 & 74\% (0.71) \\
 \addlinespace
-MAR (older, ER+), 40\% & Full data (grade known) & G3 vs G1 & 0 (ref.; HR 2.17) & 1.00 & 0.216 & -- & -- & 0.694 & -- \\
- & Complete-case analysis & G3 vs G1 & +0.041 (0.013) & 1.04 & 0.188 & 0.192 & 100.0\% & 0.699 & -- \\
- & Assume grade 2 & G3 vs G1 & +0.008 (0.014) & 1.01 & 0.192 & 0.192 & 100.0\% & 0.691 & 74.9\% (0.71) \\
- & LR, single imputation (most probable grade) & G3 vs G1 & +0.024 (0.013) & 1.02 & 0.183 & 0.184 & 100.0\% & 0.693 & 79.1\% (0.78) \\
- & LR, multiple imputation (no outcome) & G3 vs G1 & -0.317 (0.006) & 0.73 & 0.091 & 0.330 & 91.5\% & 0.691 & 71.5\% (0.69) \\
- & Multiple imputation with outcome (event + Nelson--Aalen) & G3 vs G1 & -0.001 (0.013) & 1.00 & 0.181 & 0.181 & 100.0\% & 0.695 & 71.6\% (0.69) \\
+MAR (older, ER+), 40\% & Complete-case analysis & +0.041 (0.013) & 1.04 & 0.192 & -- \\
+ & Assume grade 2 & +0.008 (0.014) & 1.01 & 0.192 & 75\% (0.71) \\
+ & LR, single imputation (most probable grade) & +0.024 (0.013) & 1.02 & 0.184 & 79\% (0.78) \\
+ & LR, multiple imputation (no outcome) & -0.317 (0.006) & 0.73 & 0.330 & 71\% (0.69) \\
+ & Multiple imputation with outcome (event + Nelson--Aalen) & -0.001 (0.013) & 1.00 & 0.181 & 72\% (0.69) \\
 \addlinespace
-MNAR (lower grade), 40\% & Full data (grade known) & G3 vs G1 & 0 (ref.; HR 2.17) & 1.00 & 0.216 & -- & -- & 0.694 & -- \\
- & Complete-case analysis & G3 vs G1 & +0.040 (0.019) & 1.04 & 0.270 & 0.272 & 99.5\% & 0.691 & -- \\
- & Assume grade 2 & G3 vs G1 & -0.001 (0.019) & 1.00 & 0.274 & 0.274 & 98.5\% & 0.691 & 74.3\% (0.71) \\
- & LR, single imputation (most probable grade) & G3 vs G1 & +0.009 (0.019) & 1.01 & 0.269 & 0.268 & 98.5\% & 0.692 & 78.0\% (0.78) \\
- & LR, multiple imputation (no outcome) & G3 vs G1 & -0.267 (0.009) & 0.77 & 0.131 & 0.297 & 97.0\% & 0.690 & 71.8\% (0.70) \\
- & Multiple imputation with outcome (event + Nelson--Aalen) & G3 vs G1 & +0.030 (0.017) & 1.03 & 0.242 & 0.243 & 100.0\% & 0.693 & 72.0\% (0.70) \\
+MNAR (lower grade), 40\% & Complete-case analysis & +0.040 (0.019) & 1.04 & 0.272 & -- \\
+ & Assume grade 2 & -0.001 (0.019) & 1.00 & 0.274 & 74\% (0.71) \\
+ & LR, single imputation (most probable grade) & +0.009 (0.019) & 1.01 & 0.268 & 78\% (0.78) \\
+ & LR, multiple imputation (no outcome) & -0.267 (0.009) & 0.77 & 0.297 & 72\% (0.70) \\
+ & Multiple imputation with outcome (event + Nelson--Aalen) & +0.030 (0.017) & 1.03 & 0.243 & 72\% (0.70) \\
 \bottomrule
 \end{tabular}
