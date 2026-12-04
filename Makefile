@@ -30,16 +30,23 @@ wordcount:  ## main-text and abstract word counts with all number macros expande
 calculator: ## worked example from the published coefficients
 	$(PY) tools/calculator.py --age 45 --postmeno 0 --er 0 --pr 0 --her2 1 --histo idc --t-cat 2 --n-pos 1 --local-g3 0.367
 
-overleaf:   ## Overleaf upload: named + blinded manuscript, title page, highlights, graphical abstract
-	cd paper && rm -f ../dist/overleaf.zip && mkdir -p ../dist && zip -qr ../dist/overleaf.zip \
-	  *.tex refs.bib sections figures generated -x "generated/*.png"
+overleaf:   ## self-contained Overleaf project: all manuscript sources + editable author files + guide
+	rm -rf dist/overleaf dist/overleaf.zip && mkdir -p dist/overleaf
+	cd paper && cp -r *.tex refs.bib sections figures generated ../dist/overleaf/
+	cp paper/overleaf/* dist/overleaf/
+	rm -f dist/overleaf/generated/*.png
+	cd dist/overleaf && zip -qr ../overleaf.zip . && cd .. && rm -rf overleaf
 
-release:    ## compact reviewer package (code, configs, tests, results CSV/JSON, paper sources; no data, no npz)
-	mkdir -p dist && git archive --format=zip -o dist/Predicting-Saudi-Breast-Cancer.zip HEAD
+release:    ## full named archive of the repository (no data, no npz)
+	mkdir -p dist && git archive --format=zip --prefix=Predicting-Saudi-Breast-Cancer/ -o dist/Predicting-Saudi-Breast-Cancer.zip HEAD
 
 tabpfn:     ## optional TabPFN rung: export HF_TOKEN=... (licence accepted at huggingface.co/Prior-Labs) first
 	$(PY) -m pip install "tabpfn>=2"
 	$(PY) experiments/run.py e2opt e3 e5 e7 && $(PY) experiments/report.py && $(MAKE) paper
 
-review:     ## anonymised reviewer archive (tracked files minus export-ignore paths)
-	mkdir -p dist && git archive --format=zip --prefix=bc-grade-review/ -o dist/bc-grade-review.zip HEAD
+review:     ## reviewer archive: committed files minus export-ignore paths, owner name removed
+	rm -rf dist/reviewer-package dist/reviewer-package.zip && mkdir -p dist
+	git archive --format=tar --prefix=reviewer-package/ HEAD | tar -x -C dist
+	cd dist/reviewer-package && sed -i '/badge.svg/d' README.md && \
+	  grep -rIl "rogerpanel" . | xargs -r sed -i 's#https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer#[repository link withheld for review]#g; s#rogerpanel#[owner]#g'
+	cd dist && zip -qr reviewer-package.zip reviewer-package && rm -rf reviewer-package

@@ -1,0 +1,12 @@
+# left out of `git archive` (reviewer and release archives): working notes and author-identifying files
+CLAUDE.md               export-ignore
+RUNBOOK_v0.2.md         export-ignore
+docs/runbook.tex        export-ignore
+docs/runbook.pdf        export-ignore
+docs/cover_letter.md    export-ignore
+docs/citation_report_v1.md export-ignore
+paper/refs_annotated.bib   export-ignore
+paper/title_page.tex    export-ignore
+paper/title_page.pdf    export-ignore
+paper/overleaf          export-ignore
+.gitattributes          export-ignore
