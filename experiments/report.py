@@ -64,7 +64,8 @@ def pgf(name, df):
 
 
 def savefig(fig, name):
-    fig.savefig(OUT / f"{name}.pdf", bbox_inches="tight")
+    # no creation date in the PDF, so that re-running the report leaves unchanged figures byte-identical
+    fig.savefig(OUT / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
     fig.savefig(OUT / f"{name}.png", bbox_inches="tight", dpi=160)
     plt.close(fig)
 
@@ -610,27 +611,32 @@ mac("OrILChi", orr.loc["hist_ilc", "OR_hi"], "{:.2f}")
 mac("OrHer", orr.loc["her2", "OR"], "{:.2f}")
 mac("NOrdinal", int(orr.n.iloc[0]), "{:d}")
 
-z = np.load(RES / "e6_shap_values.npz", allow_pickle=True)
-sv, Xv, colsv = z["sv3"], z["X"], list(z["cols"])
-ordf = list(sh.feature)[::-1]
-fig, ax = plt.subplots(figsize=(6.0, 3.0))
-rng = np.random.default_rng(0)
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
-cmap = LinearSegmentedColormap.from_list("fv", [C1, "#d9d8d4", C2])
-for i, f in enumerate(ordf):
-    j = colsv.index(f)
-    x = Xv[:, j]
-    xn = (x - np.nanmin(x)) / (np.nanmax(x) - np.nanmin(x) + 1e-9)
-    ax.scatter(sv[:, j], i + rng.uniform(-0.28, 0.28, len(x)), c=cmap(xn), s=3, alpha=0.6, linewidths=0)
-ax.axvline(0, color=INK2, lw=0.8)
-ax.set_yticks(range(len(ordf)), [fn[f] for f in ordf])
-ax.set_xlabel("SHAP value for grade 3 (log-odds contribution), XGBoost")
-ax.grid(axis="y", visible=False)
-sm_ = plt.cm.ScalarMappable(cmap=cmap)
-cb = fig.colorbar(sm_, ax=ax, pad=0.01, fraction=0.03)
-cb.set_ticks([0, 1], labels=["low", "high"])
-cb.set_label("Feature value", fontsize=7)
-savefig(fig, "fig_shap")
+# The beeswarm needs per-patient SHAP values, which hold patient-level data and are therefore not
+# distributed (results/*.npz). Without the file the committed figure is kept; `run.py e6` recreates it.
+if (RES / "e6_shap_values.npz").exists():
+    z = np.load(RES / "e6_shap_values.npz", allow_pickle=True)
+    sv, Xv, colsv = z["sv3"], z["X"], list(z["cols"])
+    ordf = list(sh.feature)[::-1]
+    fig, ax = plt.subplots(figsize=(6.0, 3.0))
+    rng = np.random.default_rng(0)
+    from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+    cmap = LinearSegmentedColormap.from_list("fv", [C1, "#d9d8d4", C2])
+    for i, f in enumerate(ordf):
+        j = colsv.index(f)
+        x = Xv[:, j]
+        xn = (x - np.nanmin(x)) / (np.nanmax(x) - np.nanmin(x) + 1e-9)
+        ax.scatter(sv[:, j], i + rng.uniform(-0.28, 0.28, len(x)), c=cmap(xn), s=3, alpha=0.6, linewidths=0)
+    ax.axvline(0, color=INK2, lw=0.8)
+    ax.set_yticks(range(len(ordf)), [fn[f] for f in ordf])
+    ax.set_xlabel("SHAP value for grade 3 (log-odds contribution), XGBoost")
+    ax.grid(axis="y", visible=False)
+    sm_ = plt.cm.ScalarMappable(cmap=cmap)
+    cb = fig.colorbar(sm_, ax=ax, pad=0.01, fraction=0.03)
+    cb.set_ticks([0, 1], labels=["low", "high"])
+    cb.set_label("Feature value", fontsize=7)
+    savefig(fig, "fig_shap")
+else:
+    print("note: results/e6_shap_values.npz not found; kept the existing fig_shap (run stage e6 to redraw it)")
 
 # ------------------------------------------------------------------ Table 9 + Figure 7: Saudi transport
 tr = pd.read_csv(RES / "e7_transport.csv")
