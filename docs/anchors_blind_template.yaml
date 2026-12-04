@@ -1,0 +1,314 @@
+# BLIND second transcription. Fill every null from the source paper (table/page), without
+# looking at configs/anchors.yaml. Leave null only if the paper does not report the value.
+# reader_initials: ___   date: ____-__-__
+saudi_kussaibi2021:
+  citation: kussaibi2021saudi
+  doi: 10.15537/smj.2021.42.3.20200711
+  setting: King Fahd University Hospital, Dammam (Eastern Province), 1998-2017; Saudi
+    nationals
+  label: Dammam (Kussaibi 2021)
+  verified: table
+  n: null
+  median_age: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  grade:
+    1: null
+    2: null
+    3: null
+  histology:
+    idc: null
+    ilc: null
+    other: null
+  er_pos: null
+  pr_pos: null
+  her2_pos: null
+  age_le50: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology:
+      idc: null
+      ilc: null
+      other: null
+    age: null
+  subtype_counts:
+    hr_pos_her2_neg: null
+    hr_pos_her2_pos: null
+    hr_neg_her2_pos: null
+    tn: null
+  v2: null
+  stage:
+    I: null
+    II: null
+    III: null
+    IV: null
+saudi_durrani2025:
+  citation: durrani2025healthcare
+  doi: 10.3390/healthcare13070737
+  setting: Comprehensive Cancer Center, King Fahad Medical City, Riyadh, 2016-2019;
+    90.1% Saudi; 40% stage IV
+  label: Riyadh (Durrani 2025)
+  verified: table
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  grade:
+    1: null
+    2: null
+    3: null
+  er_pos: null
+  pr_pos: null
+  her2_pos: null
+  histology:
+    idc: null
+    ilc: null
+    other: null
+  age_le50: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology:
+      idc: null
+      ilc: null
+      other: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  v2: null
+  stage:
+    I: null
+    II: null
+    III: null
+    IV: null
+saudi_albasri2014:
+  citation: albasri2014madinah
+  setting: King Fahad Hospital, Al-Madinah (Western Region), 2006-2013; Saudi patients;
+    invasive ductal carcinoma only
+  label: Madinah (Albasri 2014)
+  verified: table
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  grade:
+    1: null
+    2: null
+    3: null
+  use: pooled_grade_only
+saudi_alamri2024:
+  citation: alamri2024najran
+  doi: 10.7759/cureus.67621
+  setting: King Khalid Hospital, Najran (Southern Region), 2018-2022; Saudi patients;
+    biopsies
+  label: Najran (Alamri 2024)
+  verified: table
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  grade:
+    1: null
+    2: null
+    3: null
+  er_pos_reported: null
+  pr_pos_reported: null
+  her2_pos_reported: null
+  age_lt50: null
+  use: pooled_sensitivity_only
+saudi_registry_basudan2022:
+  citation: basudan2022registry
+  source: Saudi Cancer Registry, Saudi females, 2001-2017
+  asr_2001: null
+  asr_2017: null
+  apc_overall: null
+  median_age_2017: null
+  share_female_cancers_2017: null
+saudi_registry_scr2022:
+  citation: scr2022report
+  verified: snippet
+  cases_female_breast: null
+  share_female_cancers: null
+  asr: null
+  median_age: null
+saudi_alshamsan2022:
+  role: null
+  citation: alshamsan2022obesity
+  doi: 10.2147/IJWH.S343558
+  setting: King Faisal Specialist Hospital and Research Centre, Riyadh, 2002-2014;
+    consecutive non-metastatic patients
+  label: Riyadh KFSHRC (Alshamsan 2022)
+  region: null
+  verified: table
+  v2: null
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology:
+      idc: null
+      ilc: null
+      other: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  subtype_counts:
+    hr_pos_her2_neg: null
+    hr_pos_her2_pos: null
+    hr_neg_her2_pos: null
+    tn: null
+  caveats: null
+saudi_aamir2026:
+  role: null
+  citation: aamir2026subtypes
+  doi: 10.4103/sjmms.sjmms_328_25
+  setting: King Abdulaziz Medical City, Riyadh, 2017-2022; Saudi women
+  label: Riyadh KAMC (Aamir 2026)
+  region: null
+  verified: table
+  v2: null
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  caveats: null
+saudi_elkum2025:
+  role: null
+  citation: elkum2025subtypes
+  doi: 10.1007/s44197-025-00376-z
+  setting: King Faisal Specialist Hospital and Research Centre, Riyadh, 1999-2007;
+    complete receptor data
+  label: Riyadh KFSHRC (Elkum 2025)
+  region: null
+  verified: table
+  v2: null
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  subtype_counts:
+    hr_pos_her2_neg: null
+    hr_pos_her2_pos: null
+    hr_neg_her2_pos: null
+    tn: null
+  pool: null
+  caveats: null
+gulf_masuadi2026:
+  role: null
+  citation: masuadi2026uae
+  doi: 10.1371/journal.pone.0349928
+  setting: Tawam Hospital cancer registry, Al Ain, United Arab Emirates, 2018-2023;
+    invasive; 20.8% UAE nationals
+  label: Al Ain, UAE (Masuadi 2026)
+  region: null
+  verified: table
+  v2: null
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  caveats: null
+gulf_mohammed2026:
+  role: null
+  citation: mohammed2026styk1
+  doi: 10.1038/s41598-026-39385-8
+  setting: Salmaniya Medical Complex, Bahrain; archived invasive surgical specimens;
+    years not stated
+  label: Bahrain (Mohammed 2026)
+  region: null
+  verified: table
+  v2: null
+  n: null
+  grade_counts:
+    1: null
+    2: null
+    3: null
+  counts:
+    er: null
+    pr: null
+    her2: null
+    histology:
+      idc: null
+      ilc: null
+      other: null
+    age:
+      cut: null
+      inclusive: null
+      counts: null
+  pool: null
+  caveats: null
+saudi_albasri2021:
+  role: null
+  citation: albasri2021young
+  doi: 10.15537/smj.2021.42.7.20200750
+  setting: King Fahad Hospital, Madinah, 2006-2020; Saudi women; invasive and in situ
+    (40 DCIS, 2 LCIS of 708)
+  label: Madinah (Albasri 2021)
+  verified: table
+  v2: null
+  n: null
+  grade_reported:
+    1: null
+    2: null
+    3: null
+  use: not_used
+gulf_alsaad2022:
+  role: null
+  citation: alsaad2022laterality
+  doi: 10.1186/s12885-022-10063-y
+  setting: Three hospitals, Bahrain, 1999-2020; Bahraini women operated by the authors;
+    12 DCIS of 223
+  label: Bahrain (Al Saad 2022)
+  verified: table
+  v2: null
+  n: null
+  grade_reported:
+    1: null
+    2: null
+    3: null
+  use: not_used

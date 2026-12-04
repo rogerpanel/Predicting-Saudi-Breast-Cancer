@@ -140,8 +140,10 @@ def main() -> int:
             problems.append(f"year: bib {f['year']} vs Crossref {'/'.join(sorted(years))}")
         cj = (rec.get("container-title") or [""])[0]
         bj = f.get("journal") or f.get("booktitle") or ""
-        cjs = [cj] + (rec.get("short-container-title") or [])
-        if bj and cj and max(sim(bj, c) for c in cjs) < 0.75 and norm(cj) not in norm(bj) and norm(bj) not in norm(cj):
+        # a book chapter has two container titles (book and series): accept a match on any of them
+        cjs = (rec.get("container-title") or [cj]) + (rec.get("short-container-title") or [])
+        bjs = [x for x in (bj, f.get("series")) if x]
+        if bj and cj and max(sim(x, c) for c in cjs for x in bjs) < 0.75 and norm(cj) not in norm(bj) and norm(bj) not in norm(cj):
             problems.append(f"journal: bib \u201c{bj}\u201d vs Crossref \u201c{cj}\u201d")
         if problems:
             n_bad += 1
