@@ -1,6 +1,6 @@
 # breast cancer-grade-opendata
 
-**Predicting breast cancer grade from routine clinical data: an open multi-cohort study with transport to Saudi patients**: reproducibility package
+**Predicting breast cancer histological grade from routine clinical data: multi-cohort external validation, leakage audit and transport to Saudi case-mix**: reproducibility package
 (code, configuration, result files and manuscript sources).
 
 Anyone can re-run everything from public data: **no ethics approval, data-use agreement or account is

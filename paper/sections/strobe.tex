@@ -1,0 +1,42 @@
+% STROBE checklist (von Elm et al. 2007) for the descriptive / observational component.
+\begin{longtable}{p{0.6cm}p{3.6cm}p{9.0cm}}
+\caption{STROBE checklist for the descriptive (observational) analyses: where each item is reported.}\label{tab:strobe}\\
+\toprule
+Item & Topic & Location in this paper \\
+\midrule\endfirsthead
+\toprule Item & Topic & Location \\ \midrule\endhead
+\bottomrule\endfoot
+1a & Title: study design & Title (multi-cohort external validation; secondary analysis of open cohorts) \\
+1b & Abstract: informative summary & Structured abstract \\
+2 & Background and rationale & Introduction \\
+3 & Objectives & Introduction, final paragraph \\
+4 & Study design & Methods, \emph{Design and data}; Supplementary Methods~\ref{sec:smdesign} \\
+5 & Setting, locations, dates & Supplementary Methods~\ref{sec:smdata}; Table~\ref{tab:cohorts}; Data availability (retrieval dates, checksums) \\
+6 & Participants: eligibility, sources, selection & Supplementary Methods~\ref{sec:smharm} (rules i--iv); Supplementary Table~\ref{tab:flow} \\
+7 & Variables: outcome, predictors, potential confounders & Methods, \emph{Outcome and predictors}; Supplementary Methods~\ref{sec:smharm}, \ref{sec:smoutcome} \\
+8 & Data sources and measurement & Supplementary Methods~\ref{sec:smdata}, \ref{sec:smharm}; repository \texttt{harmonise.py} \\
+9 & Bias & Leakage audit (Methods; Supplementary Methods~\ref{sec:smleak}); Discussion, \emph{Limitations} (selection of genomic and referral cohorts, grading variation) \\
+10 & Study size & All eligible patients of each open cohort; sample-size calculation in Supplementary Methods~\ref{sec:smmodel} and Supplementary Tables~\ref{tab:ss}, \ref{tab:sspooled} \\
+11 & Quantitative variables & Supplementary Methods~\ref{sec:smharm} (T category, age, node status groupings) \\
+12a & Statistical methods & Methods; Supplementary Methods~\ref{sec:smassoc}--\ref{sec:smtransport} \\
+12b & Subgroups and interactions & By cohort and feature set (Tables~\ref{tab:external}, \ref{tab:extfull}); grade-2 subgroup (Supplementary Table~\ref{tab:grade2}) \\
+12c & Missing data & Supplementary Methods~\ref{sec:smmodel} (in-fold imputation; multiple imputation; complete case); Supplementary Table~\ref{tab:mi} \\
+12d & Loss to follow-up / sampling strategy & Not applicable to the cross-sectional grade analyses; survival analyses censor at last follow-up (Supplementary Methods~\ref{sec:smutility}) \\
+12e & Sensitivity analyses & Supplementary Tables~\ref{tab:avgoof}, \ref{tab:mi}, \ref{tab:agesens}, \ref{tab:psa}, \ref{tab:lj}, \ref{tab:lodo} \\
+13a & Participants: numbers at each stage & Supplementary Table~\ref{tab:flow} \\
+13b & Reasons for non-participation & Supplementary Table~\ref{tab:flow} (exclusions by rule) \\
+13c & Flow diagram & Supplementary Table~\ref{tab:flow} (tabular flow); Supplementary Figure~\ref{fig:framework} \\
+14a & Descriptive data: characteristics & Table~\ref{tab:cohorts} \\
+14b & Missing data per variable & \texttt{results/e1\_cohorts.csv} (repository; missingness per variable and cohort) \\
+14c & Follow-up time & Results, \emph{Utility} (median follow-up of the METABRIC survival analysis) \\
+15 & Outcome data & Table~\ref{tab:cohorts}; Supplementary Figure~\ref{fig:grade} (grade distribution by cohort) \\
+16a & Main results: unadjusted and adjusted estimates & Supplementary Table~\ref{tab:assoc} (unadjusted associations); Supplementary Table~\ref{tab:shap} (adjusted ordinal odds ratios) \\
+16b & Category boundaries & Supplementary Methods~\ref{sec:smharm} \\
+16c & Absolute risk & Predicted probabilities and calibration (Figure~\ref{fig:cal}); worked example in Results \\
+17 & Other analyses & Leakage audit, radiomics, utility, transport (Results; Supplementary Results) \\
+18 & Key results & Discussion, first paragraph \\
+19 & Limitations & Discussion, \emph{Limitations} \\
+20 & Interpretation & Discussion \\
+21 & Generalisability & Results, \emph{External validation} (prediction intervals); Discussion \\
+22 & Funding & Title page / Declarations \\
+\end{longtable}

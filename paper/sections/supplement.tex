@@ -43,6 +43,63 @@ tumour-size band, nodes, node capsule invasion; \Repeats$\times$5-fold CV).}\lab
 \tabfit{\input{generated/tab_ljubljana.tex}}
 \end{table}
 
+\begin{table}[H]\centering\small
+\caption{Internal validation, sensitivity to the estimator: macro-AUC as the mean of per-repeat values
+(primary) and as the AUC of predictions averaged over the \Repeats{} repeats (a bagged predictor),
+with the paired difference versus LR for the latter.}\label{tab:avgoof}
+\input{generated/tab_internal_avgoof.tex}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{External validation of all models developed in METABRIC and applied without refitting.
+ORC = ordinal c-index; calibration intercept and slope are for P(grade 3).}\label{tab:extfull}
+\tabfit{\input{generated/tab_external_full.tex}}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Random-effects meta-analysis of external performance across cohorts (restricted maximum
+likelihood; Hartung--Knapp confidence intervals; AUC-type measures pooled on the logit scale). The
+prediction interval describes a new cohort and needs at least three cohorts.}\label{tab:meta}
+\tabfit{\input{generated/tab_meta.tex}}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Multinomial recalibration (Van Hoorde et al.): intercepts with slopes fixed at one, and
+slopes from the full recalibration model, for grade~2 and grade~3 against grade~1. Perfect
+calibration gives intercepts of 0 and slopes of 1. Internal values are means over repeats.}\label{tab:mcal}
+\input{generated/tab_mcal.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{generated/fig_calibration_multiclass.pdf}
+\caption{Smoothed (LOWESS) calibration curves of multinomial LR for each grade: internal
+cross-validation and the two full-feature external cohorts, without recalibration.}\label{fig:mcal}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{The fitted multinomial logistic regression (full feature set; METABRIC, \NMetabric{}
+patients; $L_2$ penalty $C$ = \MlrPenaltyC). Coefficients are on the original scale of the predictors
+(95\% bootstrap CI). For a patient with predictor values $x$, the linear predictor of grade $k$ is
+$\eta_k$ = intercept$_k$ + $\sum_j x_j b_{kj}$ and P(grade $k$) = $e^{\eta_k}/\sum_l e^{\eta_l}$.
+Binary predictors are coded 1 = yes; T category is entered as 1, 2 or 3. Intercept update for a
+setting with grade distribution $\pi^*$: add $\log(\pi^*_k/\pi_k)$ to intercept$_k$, where $\pi$
+is the METABRIC prevalence in the last row.}\label{tab:coef}
+\input{generated/tab_coefficients_full.tex}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{The fitted multinomial logistic regression with the core feature set (notation as in
+Supplementary Table~\ref{tab:coef}).}\label{tab:coefcore}
+\input{generated/tab_coefficients_core.tex}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{The fitted proportional-odds model: P(grade $\le k$) = $1/(1+e^{-(c_k-\sum_j x_j b_j)})$,
+with cut-points $c_k$ and coefficients $b$ on the original predictor scale (95\% bootstrap CI). A
+positive coefficient means higher grade.}\label{tab:coeford}
+\input{generated/tab_coefficients_ordinal.tex}
+\end{table}
+
 \begin{figure}[H]\centering
 \includegraphics[width=0.86\linewidth]{generated/fig_shap.pdf}
 \caption{SHAP beeswarm for the grade-3 output of XGBoost in METABRIC; colour encodes the (imputed)

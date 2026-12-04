@@ -26,12 +26,13 @@ In the Duke cohort, 529 MRI radiomic features did not improve on the routine rec
 lowered cross-validated discrimination (paired $\Delta$ \DukeFusDelta, \DukeFusDeltaLo{} to
 \DukeFusDeltaHi). With \NDukeRad{} graded patients and hundreds of correlated features, the model
 could not find signal beyond what receptor status, tumour size and nodal status already provide.
-Published radiomics results for grade~\citep{wang2022duke,wang2026dcemrigrade} should therefore be
+Published radiomics results for grade~\citep{wang2022bctt,wang2026dcemrigrade} should therefore be
 judged against a clinical baseline evaluated in the same patients, as done here.
 
 \subsection{What this means for Saudi Arabia}
-Re-weighting to the Saudi profile raised the grade-3 share of every Western cohort by \ShiftMin{} to
-\ShiftMax{} percentage points. The Saudi case-mix---fewer receptor-positive and more HER2-positive
+Re-weighting to the Dammam profile raised the grade-3 share of every Western cohort by \ShiftMin{}
+to \ShiftMax{} percentage points; under the Riyadh profile the rise was \ShiftMinB{} to \ShiftMaxB{}
+points. The Saudi case-mix---fewer receptor-positive and more HER2-positive
 tumours---is therefore associated with more high-grade disease. The level reached, however,
 depended on the source cohort (\RwGThreeKMin--\RwGThreeKMax\% for the Dammam profile), because the
 Western cohorts already differed in their grade-3 share (\ObsGThreeMin--\ObsGThreeMax\%). Published
@@ -41,7 +42,7 @@ developed in METABRIC would predict, on average, \PredGThreeMet\% grade~3 for pa
 Dammam profile, about \OverPredPP{} percentage points too many. Several explanations are possible:
 differences in grading practice (grade~2 is the least reproducible category), referral and era
 effects in hospital series, or real differences in tumour biology. Summary data cannot separate them.
-The practical message is clear, though. A Western grade model should not be used for Saudi patients
+The practical message is clear, though. A Western grade model should not be applied to a Saudi population
 without recalibrating its intercept, which needs only the local grade distribution. The most valuable
 next step is an openly shared, de-identified, grade-labelled Saudi cohort; the code released with this
 paper can validate and recalibrate the models on such a cohort with one additional data-mapping
@@ -49,7 +50,7 @@ function.
 
 \subsection{Strengths and limitations}
 The main strengths are full reproducibility from public data with recorded checksums, an analysis plan
-fixed before the experiments, five external cohorts from three continents (one recruited through
+held in one configuration file, five external cohorts from three continents (one recruited through
 imaging rather than genomics), paired model comparisons, and an explicit measurement of leakage.
 
 The study also has important limitations. Grade was assigned by different pathologists, in different

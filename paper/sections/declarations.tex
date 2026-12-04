@@ -1,8 +1,10 @@
 \section*{Data and code availability}
 All data are publicly available from their custodians: cBioPortal studies \path{brca_metabric},
 \path{breast_msk_2018}, \path{brca_mbcproject_2022}, \path{brca_sanger}, \path{brca_broad},
-\path{brca_bccrc} and \path{brca_tcga_pan_can_atlas_2018}; the TCIA Duke-Breast-Cancer-MRI clinical and
-imaging-feature tables (CC BY-NC 4.0; non-commercial use); and the UCI Breast Cancer dataset
+\path{brca_bccrc} and \path{brca_tcga_pan_can_atlas_2018}; the clinical and imaging-feature tables of the Duke-Breast-Cancer-MRI collection of The Cancer
+Imaging Archive~\citep{saha2021dukedata} (doi:10.7937/TCIA.e3sv-re93; CC BY-NC 4.0, which permits this
+non-commercial research use with attribution; the two tables were retrieved from a public mirror of
+the TCIA files and are identified by their checksums); and the UCI Breast Cancer dataset
 (doi:10.24432/C51P4M). Data are not redistributed: a download script retrieves them and verifies the
 SHA-256 checksums recorded in the repository (files retrieved 17--18 October 2026). Code, configuration,
 result files and the manuscript sources are available at \CodeURL; \texttt{make all} reproduces every
@@ -12,11 +14,15 @@ table, figure and in-text number.
 Secondary analysis of de-identified, publicly released data; no ethics approval or consent was
 required. The study was not registered.
 
+\section*{Patient and public involvement}
+None. Patients and the public were not involved in the design, conduct, reporting or dissemination
+plans of this study.
+
 \section*{Declaration of generative AI and AI-assisted technologies in the writing process}
-During the preparation of this work the author(s) used Claude (Anthropic) to assist with analysis code,
-reference checking and drafting of the text. After using this tool, the author(s) reviewed and edited
-the content as needed and take(s) full responsibility for the content of the publication. [Confirm or
-edit to reflect actual use.]
+During the preparation of this work the authors used Claude (Anthropic) via Claude Code to write and
+test analysis code, to check references and to draft and edit text. The authors specified the analysis
+plan, reviewed all code and output, verified the results against the generated result files, and take
+full responsibility for the content of the publication.
 
 \ifanon
 \section*{Declarations}

@@ -56,21 +56,32 @@ All learned models performed well above the baseline, and they performed almost 
 (Table~\ref{tab:internal}, Figure~\ref{fig:ladder}). Multinomial LR (macro-AUC \MlrIntAuc) and the
 proportional-odds model (\OrdIntAuc) matched XGBoost (\XgbIntAuc) and the other ensemble methods.
 The paired difference between XGBoost and LR was \XgbDeltaInt{} (95\% CI \XgbDeltaIntLo{} to
-\XgbDeltaIntHi), and no model exceeded LR by more than \MaxDeltaIntHi{} even at the upper confidence
-limit. $k$-nearest neighbours performed worst (\KnnIntAuc). Results were stable across repeats
-(standard deviation at most \MaxRepSd). Grade~3 was the easiest class to identify (AUC
-\BestIntGThreeAuc{} for \BestIntModel) and grade~2 the hardest. Macro-F1 was \MlrIntFOne{} for LR
+\XgbDeltaIntHi); \NSigBetterThanLr{} models were significantly better than LR and
+\NSigWorseThanLr{} significantly worse, and no model exceeded LR by more than \MaxDeltaIntHi{} even
+at the upper confidence limit. Averaging predictions over repeats before scoring, which helps
+high-variance learners, did not change this conclusion (largest upper limit \MaxDeltaAvgHi;
+Supplementary Table~\ref{tab:avgoof}). $k$-nearest neighbours performed worst (\KnnIntAuc). The ordinal c-index told the same story (LR \MlrIntOrc, 95\% CI
+\MlrIntOrcLo--\MlrIntOrcHi; all learned models \IntOrcMinR--\IntOrcMaxR; no model above LR by more
+than \MaxDeltaOrcHi{} at the upper limit). Results were stable across repeats
+(standard deviation at most \MaxRepSd). Grade~3 was the easiest class to identify (AUC \MlrGThreeAuc{} for LR; highest
+\BestGThreeAuc, \BestGThreeModel) and grade~2 the hardest (\MlrGTwoAuc{} for LR). Macro-F1 was \MlrIntFOne{} for LR
 compared with \MajIntFOne{} for the baseline. Multiple imputation changed macro-AUC by at most
 \MIDiffMax{} (Supplementary Table~\ref{tab:mi}), and a complete-case analysis (\NComplete{} patients)
-gave \CCMlrAuc{} for LR. The sample-size criteria were \SSMet: \SSRequired{} patients would be needed,
+gave \CCMlrAuc{} for LR. The fitted LR model is given in full in Supplementary Table~\ref{tab:coef}. For example, for
+\ExampleText, it gives probabilities of \ExampleGOne\%, \ExampleGTwo\% and \ExampleGThree\% for
+grades 1, 2 and 3; after an intercept update to the Dammam grade distribution these become
+\ExampleUpdGOne\%, \ExampleUpdGTwo\% and \ExampleUpdGThree\%.
+The sample-size criteria were \SSMet: \SSRequired{} patients would be needed,
 against \SSAvailable{} available. The limiting factor was the grade~1 versus grade~2 comparison,
 which carries little predictive signal (Supplementary Table~\ref{tab:ss}).
 
 \begin{table}[htbp]\centering\small
 \caption{Internal validation in METABRIC (nested, \Repeats$\times$ repeated stratified \Folds-fold
-cross-validation; full feature set). Point estimates are means over repeats; 95\% CIs are
-patient-level bootstraps (\Boot{} resamples) of repeat-averaged out-of-fold predictions. $\Delta$ is
-the paired-bootstrap difference in macro-AUC versus multinomial LR. QWK = quadratic-weighted
+cross-validation; full feature set). One estimator is used throughout: every point estimate is
+the mean over repeats of the per-repeat value, and its 95\% CI is a patient-level bootstrap (\Boot{}
+resamples) of that mean, with the same resampled patients scored in every repeat. $\Delta$ is the
+paired difference in macro-AUC versus multinomial LR from the same bootstrap, so it equals the
+difference between the two macro-AUCs shown. ORC = ordinal c-index; QWK = quadratic-weighted
 $\kappa$.}\label{tab:internal}
 \tabfit{\input{generated/tab_internal.tex}}
 \end{table}
@@ -85,17 +96,39 @@ dashed line = chance.}\label{fig:ladder}
 When applied unchanged to new cohorts with the full feature set, the models reached macro-AUCs of
 \FullMskMin--\FullMskMax{} in MSK-2018 (LR \MlrExtAuc, 95\% CI \MlrMskAucLo--\MlrMskAucHi) and
 \FullDukeMin--\FullDukeMax{} in Duke (LR \MlrDukeAuc, \MlrDukeAucLo--\MlrDukeAucHi; \NDukeExt{}
-patients) (Table~\ref{tab:external}). This is close to the internal estimate, so discrimination
-transported well. With the core feature set, which lacks tumour size and nodal status, MSK-2018
+patients) (Table~\ref{tab:external}; all seven models, including $k$-nearest neighbours, in
+Supplementary Table~\ref{tab:extfull}, from which the ranges quoted here are taken). This is close
+to the internal estimate. With the core feature set, which lacks tumour size and nodal status, MSK-2018
 discrimination fell to \CoreMskMin--\CoreMskMax. The smaller cohorts reached up to \CoreExtAucMax,
 with wide confidence intervals. Leave-one-dataset-out estimates ranged from \LodoAucMin{} to
 \LodoAucMax{} (Supplementary Table~\ref{tab:lodo}). Of \NExtComparisons{} paired external
-comparisons between a flexible model and LR, \NExtSigBetter{} favoured the flexible model and
+comparisons between another learned model and LR, \NExtSigBetter{} favoured the other model and
 \NExtSigWorse{} favoured LR.
 
+Pooled across the \MetaCoreK{} external cohorts with the core feature set, the macro-AUC of LR was
+\MetaCoreAuc{} (95\% CI \MetaCoreAucLo--\MetaCoreAucHi), with a 95\% prediction interval of
+\MetaCoreAucPiLo--\MetaCoreAucPiHi{} for a new cohort; the pooled ORC was \MetaCoreOrc{}
+(prediction interval \MetaCoreOrcPiLo--\MetaCoreOrcPiHi). The pooled grade-3 calibration intercept
+was \MetaCoreCalInt{} with a prediction interval from \MetaCoreCalIntPiLo{} to \MetaCoreCalIntPiHi{}
+(Figure~\ref{fig:forest}, Supplementary Table~\ref{tab:meta}). In the two full-feature cohorts the
+pooled macro-AUC was \MetaFullAuc{} (\MetaFullAucLo--\MetaFullAucHi); a prediction interval cannot be
+estimated from two cohorts. Discrimination in a new cohort is therefore expected to stay
+\MetaCoreAucPiExcludesChance{} chance but may be clearly lower than in METABRIC, and the direction
+and size of miscalibration in a new cohort cannot be predicted.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{generated/fig_external_forest.pdf}
+\caption{External performance of the frozen METABRIC multinomial LR with the core feature set in
+five cohorts, and the random-effects summary (diamond: pooled estimate and 95\% CI; horizontal line:
+95\% prediction interval for a new cohort). Left: macro-AUC (dashed line = chance). Right:
+calibration intercept for grade~3 (dashed line = perfect; positive = grade~3 under-predicted).}\label{fig:forest}
+\end{figure}
+
 \begin{table}[htbp]\centering\small
-\caption{External validation of models developed in METABRIC and applied without refitting.
-Calibration slope is for P(grade 3).}\label{tab:external}
+\caption{External validation of models developed in METABRIC and applied without refitting: the
+prevalence baseline, multinomial LR and XGBoost (all models in Supplementary
+Table~\ref{tab:extfull}). ORC = ordinal c-index. Calibration intercept and slope are for
+P(grade 3).}\label{tab:external}
 \tabfit{\input{generated/tab_external.tex}}
 \end{table}
 
@@ -108,7 +141,11 @@ patients had grade~3 but the mean predicted probability was only \PredMsk{} (cal
 \CalIntMskRaw), so the model under-predicted grade~3. In Duke the opposite occurred: \PrevDuke{}
 observed against \PredDuke{} predicted (intercept \CalIntDukeRaw). Re-estimating only the intercept
 in each cohort removed this miscalibration without changing discrimination (Figure~\ref{fig:cal};
-per-grade results in Supplementary Table~\ref{tab:oe}). Decision curves showed a net benefit over
+per-grade results in Supplementary Table~\ref{tab:oe}). The multinomial recalibration model gave
+the same picture for all three grades (Supplementary Table~\ref{tab:mcal}, Supplementary
+Figure~\ref{fig:mcal}): the grade-3 slope was \McalSlopeGThreeMsk{} in MSK-2018 and
+\McalSlopeGThreeDuke{} in Duke, while the grade-3 intercept was \McalIntGThreeMsk{} and
+\McalIntGThreeDuke. Decision curves showed a net benefit over
 treating all or no patients as grade~3 for threshold probabilities above about \DcaLoInt{}
 internally and \DcaLoExt{} in MSK-2018, where the high prevalence of grade~3 makes ``treat all'' a
 strong alternative, and between \DcaLoDuke{} and \DcaHiDuke{} in Duke.
@@ -145,13 +182,21 @@ Nottingham Prognostic Index raised the macro-AUC of XGBoost from \NpiHonest{} to
 Nottingham component scores raised LR from \CompHonest{} to \CompLeaky{} in Sanger and from
 \CompHonestDuke{} to \CompLeakyDuke{} in Duke. Imputing and oversampling before splitting raised
 $k$-nearest neighbours from \SmoteHonestKnn{} to \SmoteLeakyKnn. Splitting by record rather than by
-patient had a smaller effect (\RecHonestKnn{} to \RecLeakyKnn{} for 1-nearest neighbour) because few
-MSK-2018 patients had more than one record. The largest inflation, \LeakMaxInfl{} in macro-AUC, is
-larger than the entire gap between the baseline and the best correctly validated model.
+patient had a smaller effect (\RecHonestKnn{} to \RecLeakyKnn{} for 1-nearest neighbour; inflation
+\RecInflKnn, 95\% CI \RecInflKnnLo{} to \RecInflKnnHi) because few MSK-2018 patients had more than
+one record. The confidence interval excluded zero in \NLeakSig{} of the \NLeakRows{} comparisons.
+The largest inflation, \LeakMaxInfl{} in macro-AUC (\LeakMaxInflLo{} to \LeakMaxInflHi), is larger
+than the entire gap between the baseline and the best correctly validated model.
 
 \begin{table}[htbp]\centering\small
-\caption{Leakage audit: identical models evaluated with the correct and a leaky protocol (5-fold
-cross-validation).}\label{tab:leak}
+\caption{Leakage audit: identical models evaluated with the correct and a leaky protocol
+(\LeakRepeats$\times$ repeated 5-fold cross-validation; inflation with bootstrap 95\% CI, paired on
+patients). In the SMOTE rows the correct arm applies SMOTE inside each training fold with fixed
+hyper-parameters ($k$=5; depth 4), which is why its AUC differs from Table~\ref{tab:internal}; the
+leaky arm is scored on synthetic, rebalanced folds, and $^a$its bootstrap is unpaired and treats
+synthetic records as independent, so that interval is too narrow. In the record-level rows each
+patient's harmonised row is repeated once per sequenced sample (a simulation of multi-sample
+leakage); 1-NN = 1-nearest neighbour.}\label{tab:leak}
 \tabfit{\input{generated/tab_leakage.tex}}
 \end{table}
 
@@ -191,9 +236,11 @@ Table~\ref{tab:agesens}), and for the Riyadh series (re-weighted METABRIC grade~
 \RwGThreeMetBLo--\RwGThreeMetBHi\%, against \SaudiGThreeB\% published). Across \PoolK{} Saudi series
 (\PoolN{} patients), the pooled published grade-3 share was \PoolGThree\% (\PoolGThreeLo--\PoolGThreeHi\%);
 including the Najran series~\citep{alamri2024najran} gave \PoolGThreeAll\%
-(\PoolGThreeAllLo--\PoolGThreeAllHi\%). Under the Dammam case-mix, LR discrimination rose from
-\AucUnwMet{} to \AucWMet{}, but the mean predicted probability of grade~3 was \PredGThreeMet\%,
-about \OverPredPP{} percentage points above the published Dammam figure.
+(\PoolGThreeAllLo--\PoolGThreeAllHi\%). Under the Dammam case-mix, the weighted macro-AUC of LR was \AucWMet{} against \AucUnwMet{}
+unweighted. This is not better performance: the Saudi profile contains more receptor-negative and
+HER2-positive tumours, so the weighted sample is more varied in its predictors and easier to rank.
+The mean predicted probability of grade~3 was \PredGThreeMet\%, about \OverPredPP{} percentage
+points above the published Dammam figure.
 
 \begin{table}[htbp]\centering\small
 \caption{Re-weighting to published Saudi case-mix. ESS = effective sample size of the raking weights

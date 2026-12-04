@@ -1,0 +1,29 @@
+% Separate title page (The Breast is single-anonymised; kept separate so the same manuscript file can
+% also go to a double-anonymised venue). Author details come from authors.tex / author_declarations.tex,
+% which are NOT in the public repository.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage{newtxtext,newtxmath}
+\input{generated/numbers.tex}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\Large\bfseries Predicting breast cancer histological grade from routine clinical data: multi-cohort
+external validation, leakage audit and transport to Saudi case-mix\par}
+\vspace{1em}
+\IfFileExists{authors_titlepage.tex}{\input{authors_titlepage.tex}}{[Author names, degrees, affiliations and ORCID identifiers: to be completed by the corresponding author]}
+\end{center}
+\vspace{1em}
+\noindent\textbf{Corresponding author:} \IfFileExists{authors_titlepage.tex}{see above}{[name, postal address, e-mail]}\par
+\medskip
+\noindent\textbf{Article type:} Original article\par
+\noindent\textbf{Word count:} see \texttt{make wordcount} (main text limit 3,000; abstract limit 250)\par
+\noindent\textbf{Display items:} 6 (4 tables, 2 figures); supplementary material: 1 file\par
+\medskip
+\noindent\textbf{Funding:} [to be completed]\par
+\noindent\textbf{Declaration of competing interest:} [to be completed]\par
+\noindent\textbf{Author contributions (CRediT):} [to be completed]\par
+\noindent\textbf{Acknowledgements:} [to be completed]\par
+\noindent\textbf{Ethics:} Secondary analysis of de-identified, publicly released data; no ethics approval or consent was required.\par
+\noindent\textbf{Data and code:} all data are public; code, configuration and result files reproduce every number in the paper (see Data and code availability in the manuscript).\par
+\end{document}

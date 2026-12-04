@@ -6,8 +6,10 @@ analysis according to TRIPOD+AI~\citep{collins2024tripodai} and the descriptive 
 STROBE~\citep{vonelm2007strobe}; the completed TRIPOD+AI checklist is in Supplementary
 Table~\ref{tab:tripod}. Figure~\ref{fig:framework} shows the study framework in three lanes: data
 preparation (A), model development and validation (B), and the checks that test the results (C).
-Before running any experiment, we fixed the feature sets, models, metrics, expected directions of
-effect and re-weighting targets in a configuration file (random seed \Seed). All tables, figures
+Before the main experiments we fixed the feature sets, models, metrics, expected directions of
+effect and re-weighting targets in a configuration file (\texttt{configs/experiment.yaml}; random seed
+\Seed); the study was not prospectively registered, and the public version history starts with the
+first complete analysis, so this ordering cannot be verified independently. All tables, figures
 and numbers in this paper are generated directly from the results files by code.
 
 \begin{figure*}[t]\centering
@@ -36,8 +38,10 @@ grade, T and N category, receptors and menopausal status at diagnosis.
 \item \textbf{Duke-Breast-Cancer-MRI} (USA; external validation, full feature set; imaging
 extension)~\citep{saha2018duke}: 922 patients with invasive cancer imaged at Duke University
 Hospital between 2000 and 2014, with Nottingham grade and its component scores, receptors, T and N
-category, menopausal status and 529 pre-computed MRI features (CC BY-NC 4.0; obtained from a
-checksummed public copy of the TCIA files).
+category, menopausal status and 529 pre-computed MRI features. The source is the TCIA collection
+(doi:10.7937/TCIA.e3sv-re93~\citep{saha2021dukedata}; CC BY-NC 4.0, non-commercial use with
+attribution); the two tables were retrieved from a public mirror and are identified by their
+checksums.
 \item \textbf{MBCproject} (USA/Canada; external, core features)~\citep{mbcproject2022,jain2023mbcproject}:
 a patient-partnered cohort of metastatic disease with diagnosis-time records abstracted from charts;
 age is given in five-year bands.
@@ -98,6 +102,18 @@ probabilities~\citep{vandengoorbergh2022imbalance}. Instead, when a single predi
 needed, we chose the class with the largest ratio of predicted probability to training prevalence,
 $\hat y=\arg\max_k p_k/\pi_k$.
 
+\paragraph{Model presentation} The final multinomial LR and proportional-odds models were tuned
+and fitted on all METABRIC patients, exactly as the frozen models used for external validation. We
+report their coefficients on the original scale of the predictors, with bootstrap 95\% confidence
+intervals (\Boot{} resamples, the whole pipeline refitted), the intercepts or cut-points and the
+METABRIC grade prevalence (Supplementary Tables~\ref{tab:coef}--\ref{tab:coeford}). The repository
+holds the same numbers as a file, a command-line calculator and a single-file web calculator. The
+calculators can update the intercepts for a setting with a known grade distribution by adding the
+logarithm of the ratio of local to METABRIC prevalence to each grade's
+intercept~\citep{saerens2002prior}; this is exact when only the grade prevalence differs between
+settings and an approximation otherwise. A unit test checks that probabilities computed from the
+published coefficients equal those of the fitted pipeline.
+
 \paragraph{Missing data} The primary analysis used single chained-equation imputation fitted within
 each training fold. We ran two pre-specified sensitivity analyses: multiple imputation with
 $m=\MIm$ imputed datasets, a separate model for each and the average of their predicted
@@ -113,23 +129,41 @@ expected pairwise $R^2$ values came from out-of-fold LR predictions, which are n
 
 \subsection{Validation}
 Internal validation used nested, stratified \Folds-fold cross-validation in METABRIC, repeated
-\Repeats{} times. We averaged each patient's out-of-fold predictions across repeats and computed
-bootstrap 95\% confidence intervals (\Boot{} resamples) on these averages. Each model was compared
-with LR by a paired bootstrap of the difference in macro-AUC, using the same resamples for both
-models. For external validation, each model was tuned on all of METABRIC, frozen, and applied
+\Repeats{} times. For every measure the point estimate is the mean over the repeats. Its 95\%
+confidence interval comes from a patient-level bootstrap (\Boot{} resamples) in which the same
+resampled patients are scored within every repeat and the per-repeat values are averaged, so the
+interval belongs to the estimator that is reported. Each model was compared with LR by the paired
+difference from the same procedure, with the same resampled patients and the same outer folds for
+both models. As a sensitivity analysis we repeated the comparison on predictions averaged over the
+repeats; this averaging is a form of bagging and favours high-variance learners. For external validation, each model was tuned on all of METABRIC, frozen, and applied
 unchanged to MSK-2018 and Duke (full set) and to MSK-2018, Duke, MBCproject, Sanger and Broad (core
 set). We also used leave-one-dataset-out validation: models were trained on all but one of METABRIC,
 MSK-2018, Duke, MBCproject and Sanger and tested on the remaining
 cohort~\citep{steyerberg2016validation}.
 
+\paragraph{Summary across external cohorts} We pooled the external estimates of LR across cohorts
+with a random-effects meta-analysis, separately for the full feature set (two cohorts) and the core
+set (five cohorts)~\citep{debray2017metaguide}. AUCs were pooled on the logit scale with bootstrap
+standard errors and the grade-3 calibration intercept on its natural scale. Between-cohort variance
+was estimated by restricted maximum likelihood~\citep{viechtbauer2005reml} and confidence intervals
+used the Hartung--Knapp method~\citep{hartung2001hk}. We report the 95\% prediction interval, which
+describes the performance expected in a new cohort~\citep{riley2011pi}; it cannot be estimated from
+two cohorts.
+
 \subsection{Performance measures}
-We measured discrimination with the macro-averaged one-versus-rest AUC and the AUC for each grade;
+We measured discrimination with two co-primary measures: the macro-averaged one-versus-rest AUC
+and the ordinal c-index (ORC)~\citep{vancalster2012orc}, which is the average, over the three pairs
+of grades, of the probability that a patient with the higher grade has the higher expected predicted
+grade. We also report the AUC for each grade;
 classification with macro-F1, balanced accuracy and quadratic-weighted $\kappa$ (QWK); and the overall
 accuracy of the predicted probabilities with the multiclass Brier score. For grade~3 versus 1--2 we
 also report the calibration intercept (whether predictions are too high or too low on average), the
 calibration slope (whether they are too extreme or too modest), smoothed calibration
 curves~\citep{vancalster2019calibration} and decision curves~\citep{vickers2006dca}. For all three
-grades we compare the observed and mean predicted prevalence~\citep{vanhoorde2014multinomial}. In
+grades we compare the observed and mean predicted prevalence, fit the multinomial recalibration
+model of Van Hoorde et al.~\citep{vanhoorde2014multinomial} (intercepts and slopes for grade~2 and
+grade~3 against grade~1; perfect calibration gives 0 and 1) and draw a smoothed calibration curve
+for each grade. In
 each external cohort we tested a simple model update: re-estimating only the intercept, cross-fitted
 over two halves of the cohort. This separates miscalibration caused by a different grade prevalence
 from miscalibration of the predictor effects~\citep{riley2024evalpart2}.
@@ -141,7 +175,17 @@ as a predictor; (b) imputing and oversampling with SMOTE~\citep{chawla2002smote}
 before cross-validation; (c) adding the Nottingham component scores as predictors (Sanger and Duke);
 and (d) splitting by record instead of by patient when some patients have several records
 (MSK-2018). The last shortcut is the tabular version of splitting image tiles rather than patients in
-digital pathology~\citep{bussola2019slipping}.
+digital pathology~\citep{bussola2019slipping}. Three details matter for reading the results. In (b)
+the correct arm also uses SMOTE, but inside each training fold, and both arms use fixed
+hyper-parameters (five neighbours for $k$-nearest neighbours; depth four for XGBoost), so its AUC
+differs from the tuned, non-resampled models of the main comparison; the leaky arm is scored on the
+synthetic, rebalanced folds. In (d) the data are a simulation of multi-sample leakage: each MSK-2018
+patient's harmonised row is repeated once per sequenced sample, and the models are 1-nearest
+neighbour and an unpruned random forest, which can memorise duplicates. Every pair was evaluated with
+\Repeats{} repeats of 5-fold cross-validation, and the inflation (leaky minus correct macro-AUC) has a
+bootstrap 95\% confidence interval (\Boot{} resamples): paired on patients in (a) and (c), a paired
+cluster bootstrap of patients in (d), and unpaired in (b), where the two arms score different
+records.
 
 \subsection{Interpretability and clinical plausibility}
 We computed TreeSHAP values for the grade-3 output of XGBoost~\citep{lundberg2017shap,lundberg2020tree}.
@@ -158,10 +202,60 @@ dynamic contrast-enhanced MRI features~\citep{saha2018duke}, and both combined. 
 in an inner 3-fold loop. The value added by radiomics was the paired-bootstrap difference in
 macro-AUC compared with the clinical model.
 
+\subsection{Utility: imputing a missing grade in a survival analysis}\label{sec:utility}
+The use most often proposed for a model of this kind is to fill in a grade that is missing from a
+registry or trial record. We tested this in METABRIC, where grade and long-term outcome are both
+known. The analysis population was every METABRIC patient with a recorded grade, complete values of
+the eight predictors, tumour size, number of positive nodes and follow-up. The endpoint was
+breast-cancer-specific survival (BCSS): death from breast cancer was the event, and patients who
+died of other causes or were alive were censored. The analysis of interest was a Cox model of BCSS
+with age, tumour size, node stage (0, 1--3 or $\ge$4 positive nodes), ER, HER2 and grade. Survival
+variables were never predictors in the grade-prediction models; a unit test enforces this.
+
+We then masked grade and compared ways of handling the gap, over \ImpReps{} repetitions for each of
+five scenarios: masking completely at random (MCAR) in 20\%, 40\% and 60\% of patients; masking in
+40\% that depended on observed covariates (more often in older and ER-positive patients; missing at
+random, MAR); and masking in 40\% that depended on the grade itself (more often for lower grades;
+missing not at random, MNAR). The strategies were: (a) the full data, as the reference; (b)
+complete-case analysis; (c) assuming grade~2; (d) a single imputation of the most probable grade
+from the LR grade model; (e) multiple imputation ($m$=\ImpM) with grades drawn from the LR model's
+predicted probabilities; and (f) multiple imputation from a model that also contains the outcome
+(the event indicator and the Nelson--Aalen cumulative hazard) and the remaining covariates of the
+Cox model, which is the recommended practice for covariates of a survival
+model~\citep{white2009cox,white2011mi}. In (d)--(f) the imputation model was refitted in each
+repetition on the patients whose grade was not masked; in (e) and (f) each imputation used a model
+fitted to a bootstrap sample of those patients, and estimates were combined with Rubin's rules.
+For each strategy we report the bias of the log hazard ratios of grade~2 and grade~3 against
+grade~1 relative to the full-data estimate, with its Monte-Carlo standard error, the empirical
+standard error, the root-mean-square error, the proportion of 95\% confidence intervals that
+contained the full-data estimate, Harrell's C~\citep{harrell1996cindex}, and, among patients with a
+masked grade, how often the Nottingham Prognostic Index group (good, moderate,
+poor)~\citep{galea1992npi} computed with the imputed grade matched the true group (agreement and
+quadratic-weighted $\kappa$).
+
+\subsection{Exploratory: re-stratifying grade 2}\label{sec:grade2}
+Grade~2 is prognostically mixed, and gene-expression grade divides it into low- and high-risk
+groups~\citep{sotiriou2006ggi}. As an exploratory analysis we asked whether the routine-variable
+model does something similar. METABRIC patients with histological grade~2 were divided by their
+out-of-fold predicted probability of grade~3 from LR (mean over repeats): high if at or above the
+METABRIC grade-3 prevalence, low otherwise; tertiles and the continuous probability were sensitivity
+analyses. We compared BCSS with Kaplan--Meier curves and Cox hazard ratios, unadjusted, adjusted for
+the components of the Nottingham Prognostic Index other than grade (tumour size and node stage), and
+adjusted for all the covariates of the survival model above.
+
+\subsection{Pooled development with internal--external cross-validation}\label{sec:iecv}
+Because the sample-size criteria were not met in METABRIC alone, we also developed LR on the three
+cohorts with the full feature set (METABRIC, MSK-2018 and Duke) with a separate intercept for each
+cohort, and assessed it by internal--external cross-validation~\citep{steyerberg2016validation,debray2013iecv}:
+the model was developed on two cohorts and tested on the third, which was predicted at the
+patient-weighted average of the two development intercepts. We compared its held-out performance
+with that of the frozen METABRIC-only model in the same patients, pooled the three held-out
+estimates as above, and repeated the sample-size calculation for the pooled data.
+
 \subsection{Transport to Saudi case-mix}\label{sec:transport}
 Without Saudi patient data, we asked a narrower question: what grade distribution, and what model
 predictions, would the Western cohorts show if their patients had the receptor, histology and age
-profile reported for Saudi patients? We re-weighted the METABRIC, MSK-2018 and Duke patients by
+profile reported in published Saudi series? We re-weighted the METABRIC, MSK-2018 and Duke patients by
 iterative proportional fitting (raking) so that their weighted profile matched published Saudi
 figures~\citep{steingrimsson2023transport}. The primary target was a series of Saudi nationals
 treated at King Fahd University Hospital, Dammam~\citep{kussaibi2021saudi}, which reports ER, PR,
@@ -177,6 +271,13 @@ of the weights, and the weighted mean predicted probabilities. We pooled the pub
 proportions with a DerSimonian--Laird random-effects model on the logit scale, using every series that
 reports grade for invasive cancer only~\citep{kussaibi2021saudi,durrani2025healthcare,albasri2014madinah};
 a sensitivity analysis also included a small series that grades all lesions~\citep{alamri2024najran}.
+Two further analyses address the weaknesses of re-weighting to published margins. First, the
+published percentages are estimates from a few hundred patients. In a probabilistic sensitivity
+analysis we drew each target margin from the Beta (or Dirichlet) distribution implied by its
+published counts, and the share aged $\le$50 years from a uniform distribution between \AgeSensLo\%
+and \AgeSensHi\% when it was not reported, re-weighted the cohort and repeated this \PsaDraws{}
+times. Second, separate margins for ER, PR and HER2 ignore how the receptors occur together; where a
+series reported molecular subtypes we also re-weighted to the joint subtype distribution.
 This analysis shows how much of the difference in grade can be explained by measured case-mix; it
 cannot capture local grading practice or unmeasured differences.
 
@@ -185,4 +286,6 @@ We used Python 3.13 with scikit-learn 1.9.1, imbalanced-learn 0.14.2, XGBoost 3.
 SHAP 0.54.1 and statsmodels 0.15.0 (versions are pinned in the repository). A single command
 (\texttt{make all}) downloads and checks the data, runs the unit tests that enforce the harmonisation
 and leakage rules, runs experiments E1--E10 and regenerates every table, figure and number in the
-paper.
+paper. The analysis code was written with the assistance of a generative AI coding tool (Claude Code,
+Anthropic), reviewed by the authors, and is guarded by unit tests that enforce the harmonisation and
+leakage rules.

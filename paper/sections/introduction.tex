@@ -17,7 +17,7 @@ gaps in registry and trial data, flag records whose assigned grade is unlikely g
 record, and provide the baseline that image-based grading tools should beat. Recent work has moved
 straight to images, predicting grade from whole-slide images with deep learning and pathology
 foundation models~\citep{wang2022deepgrade,kim2025grade,chen2024uni} and from MRI
-radiomics~\citep{wang2022duke,wang2026dcemrigrade}. We found no study that measured, on open data
+radiomics~\citep{wang2022bctt,wang2026dcemrigrade}. We found no study that measured, on open data
 from several countries, how much grade the routine record already carries.
 
 \paragraph{Problem statement}
@@ -33,7 +33,7 @@ construction, such as the Nottingham Prognostic Index and the three Nottingham c
 Using them as predictors, or fitting preprocessing steps before splitting the data, lets information
 about the outcome reach the model and inflates performance~\citep{kapoor2023leakage,varoquaux2022failures,rosenblatt2024leakage}.
 The size of this inflation for grade prediction has not been measured.
-\item \emph{Unknown transport to Saudi patients.} Breast cancer is the most common cancer in Saudi
+\item \emph{Unknown transport to a Saudi case-mix.} Breast cancer is the most common cancer in Saudi
 women; its age-standardised incidence rose from 11.8 to 29.7 per 100{,}000 between 2001 and 2017,
 when it accounted for 30.9\% of female cancers~\citep{basudan2022registry}. Patients in Arab
 countries are younger and more often have hormone-receptor-negative or HER2-positive
@@ -41,7 +41,7 @@ disease than patients in Western cohorts~\citep{najjar2010arab,chouchane2013arab
 No grade-labelled patient-level dataset from the region is openly available, and local studies are
 based on single-centre records that cannot be
 shared~\citep{kussaibi2021saudi,durrani2025healthcare}. It is therefore unknown whether models built
-on Western data would give correct predictions for Saudi patients~\citep{debray2015framework,steingrimsson2023transport}.
+on Western data would give correct predictions for patients with a Saudi case-mix~\citep{debray2015framework,steingrimsson2023transport}.
 \end{enumerate}
 
 \paragraph{Research questions}
@@ -69,5 +69,5 @@ shortcuts inflate apparent performance for grade prediction.
 \item A head-to-head test of 529 MRI radiomic features against the routine record in the same
 patients.
 \item A transport analysis that re-weights open cohorts to published Saudi hospital series and shows
-what Western-developed models would imply for Saudi patients.
+what Western-developed models would imply for patients with a Saudi case-mix.
 \end{enumerate}
