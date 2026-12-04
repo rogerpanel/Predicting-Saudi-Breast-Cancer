@@ -159,7 +159,9 @@ def multinomial_recalibration(y, P, ref=0):
     """Multinomial logistic recalibration (Van Hoorde et al., Stat Med 2014).
     With LP_k = log(p_k / p_ref), fit  log(P(Y=k)/P(Y=ref)) = a_k + sum_j b_kj LP_j.
     Calibration intercepts: a_k with B fixed at the identity (perfect: 0).
-    Calibration slopes: the diagonal b_kk of the freely estimated B (perfect: 1; off-diagonals 0).
+    Calibration slopes: b_kk from the model with one slope per linear predictor (off-diagonal terms
+    fixed at zero; perfect: 1). The fully free B is not used: the two linear predictors are strongly
+    correlated, so its individual elements are not separately identified in practice.
     Returns {mcal_int_g2, mcal_int_g3, mcal_slope_g2, mcal_slope_g3} for the three-grade problem."""
     from scipy.optimize import minimize
     nan = {"mcal_int_g2": np.nan, "mcal_int_g3": np.nan, "mcal_slope_g2": np.nan, "mcal_slope_g3": np.nan}
@@ -185,14 +187,14 @@ def multinomial_recalibration(y, P, ref=0):
         return v / n, r.sum(0) / n
 
     def f_full(w):
-        a, Bm = w[:q], w[q:].reshape(q, q)
+        a, Bm = w[:q], np.diag(w[q:])
         v, r = nll_grad(a, Bm)
-        return v / n, np.concatenate([r.sum(0), (r.T @ LP).ravel()]) / n
+        return v / n, np.concatenate([r.sum(0), (r * LP).sum(0)]) / n
 
     try:
         ri = minimize(f_int, np.zeros(q), jac=True, method="BFGS")
-        rf = minimize(f_full, np.concatenate([np.zeros(q), np.eye(q).ravel()]), jac=True, method="BFGS")
-        Bm = rf.x[q:].reshape(q, q)
+        rf = minimize(f_full, np.concatenate([np.zeros(q), np.ones(q)]), jac=True, method="BFGS")
+        Bm = np.diag(rf.x[q:])
         return {"mcal_int_g2": ri.x[0], "mcal_int_g3": ri.x[1], "mcal_slope_g2": Bm[0, 0], "mcal_slope_g3": Bm[1, 1]}
     except Exception:  # noqa: BLE001
         return nan

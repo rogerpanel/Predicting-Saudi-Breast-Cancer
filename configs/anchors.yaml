@@ -2,6 +2,15 @@
 # verified: table   = transcribed from the published paper's tables (page/table given per value)
 #           snippet = search-engine extract only; not used in any analysis
 # Fractions are of patients with the variable recorded. null = not reported / not seen.
+#
+# S14 additions (RUNBOOK v0.2):
+#   counts          = published counts behind each margin, used to draw the margins in the probabilistic
+#                     sensitivity analysis (Beta / Dirichlet). age: null -> Uniform(0.40, 0.60) for the share <= 50 y.
+#   subtype_counts  = hormone receptor (ER and/or PR) x HER2 groups, for joint (subtype) raking.
+#   role: s14       = series added in S14. They enter ONLY the labelled S14 sensitivity analyses; the primary
+#                     transport analysis and the primary pooled Saudi grade share keep the v1 anchors.
+#   v2: pending     = value transcribed once from the open-access full text (PMC JATS XML, 2026-12-04, by the
+#                     AI assistant); awaiting the blind second transcription by a human reader (S19).
 
 saudi_kussaibi2021:
   citation: kussaibi2021saudi
@@ -18,6 +27,17 @@ saudi_kussaibi2021:
   pr_pos: 0.450          # Table 2: +ve 126 (45.0), -ve 154 -> 126/280
   her2_pos: 0.253        # Table 2: +ve 69 (25.3), -ve 204 -> 69/273
   age_le50: null         # not reported (Table 3 gives age only for HER2+ cases); primary analysis assumes 0.50
+  counts:                # S14; Tables 1-2, Saudi column (same cells as the fractions above)
+    er: [161, 120]       # positive, negative
+    pr: [126, 154]
+    her2: [69, 204]
+    histology: {idc: 261, ilc: 20, other: 5}
+    age: null
+  # Table 2 (Saudi): Luminal-A 67, Luminal-B 75, Luminal-Her2 33, Her2-enriched 38, Triple-negative 58, Basal-like 15
+  # -> HR+/HER2- = 67+75; HR+/HER2+ = 33; HR-/HER2+ = 38; triple-negative = 58+15 (derived sums).
+  # Caveat: the subtypes sum to 286 although HER2 is recorded for 273; 33+38 = 71 vs 69 HER2-positive in the same table.
+  subtype_counts: {hr_pos_her2_neg: 142, hr_pos_her2_pos: 33, hr_neg_her2_pos: 38, tn: 73}
+  v2: pending            # the S14 fields only
   stage: {I: 0.126, II: 0.623, III: 0.246, IV: 0.005}   # Table 1: 26/129/51/1 of 207 staged
 
 saudi_durrani2025:
@@ -35,6 +55,15 @@ saudi_durrani2025:
   her2_pos: 0.361        # 106/294 (printed 34.9%)
   histology: {idc: 0.824, ilc: 0.071, other: 0.105}   # IDC 244, ILC 21, micropapillary 17 + other 14 (sum 296 as printed)
   age_le50: 0.452        # <=40: 52, 41-50: 81 -> 133/294
+  counts:                # S14; Table 1 (all 294 patients)
+    er: [184, 110]
+    pr: [159, 135]
+    her2: [106, 188]
+    histology: {idc: 244, ilc: 21, other: 31}     # micropapillary 17 + other 14
+    age: {cut: 50, inclusive: true, counts: [133, 161]}
+  # Table 1 subtypes (Luminal A 67, Luminal B 91, HER2-enriched 55, TNBC 47, unknown 34) are not an ER x HER2
+  # table (luminal B mixes HER2+ and HER2-; definitions not given) -> no subtype raking for this anchor.
+  v2: pending            # the S14 fields only
   stage: {I: 0.041, II: 0.269, III: 0.269, IV: 0.398}
 
 saudi_albasri2014:
@@ -80,3 +109,138 @@ saudi_registry_scr2022:
   share_female_cancers: 0.313
   asr: 49.7
   median_age: 52
+
+# ----------------------------------------------------------------------------------------------------------
+# S14: further Saudi and Gulf series (sensitivity analyses only; all values await V2, see header).
+# Search (Europe PMC / PubMed Central, 2026-12-04) found no open-access unselected series with grade and
+# ER/PR/HER2 from Kuwait, Oman or Qatar.
+
+saudi_alshamsan2022:
+  role: s14
+  citation: alshamsan2022obesity
+  doi: 10.2147/IJWH.S343558                    # Int J Womens Health 2022;14:373-384; PMCID PMC8926012
+  setting: "King Faisal Specialist Hospital and Research Centre, Riyadh, 2002-2014; consecutive non-metastatic patients"
+  label: "Riyadh KFSHRC (Alshamsan 2022)"
+  region: saudi
+  verified: table
+  v2: pending
+  n: 2212
+  grade_counts: {1: 102, 2: 970, 3: 877}       # Table 1, column All: G1 102, G2 970, G3 877, Gx 263
+  counts:                                      # Table 1, column All
+    er: [1380, 811]                            # 21 missing; positive = >=10% staining
+    pr: [1159, 1032]                           # 21 missing
+    her2: [704, 1458]                          # 50 missing
+    histology: {idc: 1985, ilc: 148, other: 79}
+    age: {cut: 40, inclusive: true, counts: [717, 1495]}     # <=40 y / >40 y; median 45 (IQR 39-52)
+  # Table 1 "Molecular profiles": ER/PR+/HER2- 1012; ER/PR+/HER2+ 380; ER/PR-/HER2+ 322; ER/PR-/HER2- 446; missing 52
+  subtype_counts: {hr_pos_her2_neg: 1012, hr_pos_her2_pos: 380, hr_neg_her2_pos: 322, tn: 446}
+  caveats: "stage IV excluded by design; ER/PR cut-off 10%; nationality not an explicit criterion; same centre as Elkum 2025"
+
+saudi_aamir2026:
+  role: s14
+  citation: aamir2026subtypes
+  doi: 10.4103/sjmms.sjmms_328_25              # Saudi J Med Med Sci 2026;14(1):36-42; PMCID PMC12890240
+  setting: "King Abdulaziz Medical City, Riyadh, 2017-2022; Saudi women"
+  label: "Riyadh KAMC (Aamir 2026)"
+  region: saudi
+  verified: table
+  v2: pending
+  n: 300
+  # Counts are the sums of the two published age columns (<=40 y + >40 y):
+  grade_counts: {1: 39, 2: 110, 3: 148}        # Table 2: I 4+35, II 16+94, III 32+116
+  counts:
+    er: [231, 68]                              # Table 3: positive 35+196, negative 17+51
+    pr: [199, 100]                             # Table 3: positive 29+170, negative 23+77
+    her2: [82, 216]                            # Table 3: positive 18+64, negative 34+182
+    histology: null                            # text only: "IBC-NST (84%)"
+    age: {cut: 40, inclusive: true, counts: [52, 248]}       # Table 1
+  # Table 3 subtypes are not an ER x HER2 table (luminal B "HER2 maybe positive or negative") -> no subtype raking.
+  caveats: "one to three cases missing per variable; in-situ exclusion not stated explicitly"
+
+saudi_elkum2025:
+  role: s14
+  citation: elkum2025subtypes
+  doi: 10.1007/s44197-025-00376-z              # J Epidemiol Glob Health 2025;15(1):36; PMCID PMC11893967
+  setting: "King Faisal Specialist Hospital and Research Centre, Riyadh, 1999-2007; complete receptor data"
+  label: "Riyadh KFSHRC (Elkum 2025)"
+  region: saudi
+  verified: table
+  v2: pending
+  n: 1035
+  grade_counts: {1: 30, 2: 540, 3: 432}        # Table 1: I 30, II 540, III 432
+  counts:
+    er: null                                   # ER, PR and HER2 are not reported separately
+    pr: null
+    her2: null
+    histology: null                            # text only: "Invasive ductal carcinoma (98.0%)"
+    age: {cut: 40, inclusive: true, counts: [319, 709]}      # Table 1
+  # Table 1: Luminal A (HR+/HER2-) 432; Luminal B (HR+/HER2+) 242; HER2-enriched 159; Triple-negative 202
+  # (the Methods define the four groups by hormone receptor and HER2 status only)
+  subtype_counts: {hr_pos_her2_neg: 432, hr_pos_her2_pos: 242, hr_neg_her2_pos: 159, tn: 202}
+  pool: false                                  # same centre as Alshamsan 2022, earlier years
+  caveats: "199 of 1,234 excluded for missing data; stage IV 14%; same centre as Alshamsan 2022 (not pooled)"
+
+gulf_masuadi2026:
+  role: s14
+  citation: masuadi2026uae
+  doi: 10.1371/journal.pone.0349928            # PLoS One 2026;21(11):e0349928; PMCID PMC13792431
+  setting: "Tawam Hospital cancer registry, Al Ain, United Arab Emirates, 2018-2023; invasive; 20.8% UAE nationals"
+  label: "Al Ain, UAE (Masuadi 2026)"
+  region: gulf
+  verified: table
+  v2: pending
+  n: 2113
+  grade_counts: {1: 114, 2: 871, 3: 937}       # Table 2: I 114, II 871, III 937; "Grade IV" 2 and 189 missing left out
+  counts:                                      # Table 2, column Total
+    er: [1547, 527]                            # 39 missing
+    pr: [1334, 736]                            # 43 missing
+    her2: [753, 1161]                          # 152 equivocal and 47 missing left out
+    histology: null                            # not reported
+    age: {cut: 50, inclusive: false, counts: [1150, 963]}    # Table 1: 20-29 45, 30-39 417, 40-49 688 | 50-59 496, 60-69 325, 70+ 142
+  caveats: "mixed nationality, not split; sex not stated; 152 HER2-equivocal unresolved; 16.1% M1"
+
+gulf_mohammed2026:
+  role: s14
+  citation: mohammed2026styk1
+  doi: 10.1038/s41598-026-39385-8              # Sci Rep 2026;16:7775; PMCID PMC12948952
+  setting: "Salmaniya Medical Complex, Bahrain; archived invasive surgical specimens; years not stated"
+  label: "Bahrain (Mohammed 2026)"
+  region: gulf
+  verified: table
+  v2: pending
+  n: 220
+  grade_counts: {1: 34, 2: 117, 3: 65}         # Table 1: I 34, II 117, III 65, no data 4
+  counts:                                      # Table 1 and Methods text
+    er: [173, 46]
+    pr: [143, 72]
+    her2: null                                 # only in a stained subset (42/125 of 167) -> not used
+    histology: {idc: 189, ilc: 23, other: 10}  # NST 182 + tubulolobular 1 + papillary 1 + mixed 5 = 189 as 'ductal/NST';
+                                               # lobular 23; medullary 3 + metaplastic 2 + mucinous 5 = 10 (sum 222, printed n 220)
+    age: {cut: 50, inclusive: true, counts: [107, 113]}
+  pool: false                                  # tissue-archive series, not consecutive patients
+  caveats: "not a consecutive clinical series; surgical specimens only (no stage IV); nationality and years not stated"
+
+# Read but NOT used (they break the invasive-only rule, CLAUDE.md rule 4):
+saudi_albasri2021:
+  role: s14
+  citation: albasri2021young
+  doi: 10.15537/smj.2021.42.7.20200750         # Saudi Med J 2021;42(7):769-775; PMCID PMC9195524
+  setting: "King Fahad Hospital, Madinah, 2006-2020; Saudi women; invasive and in situ (40 DCIS, 2 LCIS of 708)"
+  label: "Madinah (Albasri 2021)"
+  verified: table
+  v2: pending
+  n: 708
+  grade_reported: {1: 64, 2: 297, 3: 244}      # Table 1 (sums of the two age columns); denominator 605 unexplained
+  use: not_used                                # in-situ cases are in the cohort and may be graded; overlaps Albasri 2014
+
+gulf_alsaad2022:
+  role: s14
+  citation: alsaad2022laterality
+  doi: 10.1186/s12885-022-10063-y              # BMC Cancer 2022;22:968; PMCID PMC9463725
+  setting: "Three hospitals, Bahrain, 1999-2020; Bahraini women operated by the authors; 12 DCIS of 223"
+  label: "Bahrain (Al Saad 2022)"
+  verified: table
+  v2: pending
+  n: 223
+  grade_reported: {1: 20, 2: 97, 3: 77}        # Table 2 (right + left); 10 not available
+  use: not_used                                # includes DCIS; ER and PR reported only combined

@@ -1037,6 +1037,21 @@ mac("ImpNoOutcomeBiasMin", _a[_a.method == "lr_mi"].bias.min(), "{:+.2f}")
 mac("ImpNoOutcomeBiasMax", _a[_a.method == "lr_mi"].bias.max(), "{:+.2f}")
 mac("ImpMiOutBiasAbsMax", g3[g3.method == "mi_outcome"].bias.abs().max(), "{:.2f}")
 mac("ImpCcBiasAbsMaxMcarMar", g3[(g3.method == "cc") & (g3.mechanism != "mnar")].bias.abs().max(), "{:.2f}")
+_o = g3[g3.method.isin(["cc", "assume_g2", "lr_single", "mi_outcome"])]
+mac("ImpOtherBiasAbsMax", _o.bias.abs().max(), "{:.2f}")
+_l = g3[g3.method == "lr_mi"]
+mac("ImpLrMiHrRatioMin", np.exp(_l.bias.min()), "{:.2f}")
+mac("ImpLrMiHrRatioMax", np.exp(_l.bias.max()), "{:.2f}")
+mac("ImpLrMiAttenuates", "attenuated" if (_l.bias + 1.96 * _l.bias_mcse < 0).all() else "did not consistently attenuate", "{}")
+_s1 = g3[g3.method == "lr_single"].npi_agree
+_s2 = g3[g3.method.isin(["assume_g2", "lr_mi", "mi_outcome"])].npi_agree
+mac("ImpAgreeSingleMin", 100 * _s1.min(), "{:.0f}")
+mac("ImpAgreeSingleMax", 100 * _s1.max(), "{:.0f}")
+mac("ImpAgreeOtherMin", 100 * _s2.min(), "{:.0f}")
+mac("ImpAgreeOtherMax", 100 * _s2.max(), "{:.0f}")
+mac("ImpSingleBestAgree", "more often" if _s1.min() > _s2.max() else "about as often", "{}")
+mac("ImpRmseMiOutMcar", ix.loc[("mcar", 0.4, "mi_outcome", "g3_vs_g1")].rmse, "{:.2f}")
+mac("ImpRmseCcMcar", ix.loc[("mcar", 0.4, "cc", "g3_vs_g1")].rmse, "{:.2f}")
 
 scens = list(dict.fromkeys(im.scen))
 fig, axes = plt.subplots(1, len(scens), figsize=(7.6, 2.5), sharey=True, sharex=True)
@@ -1136,6 +1151,60 @@ for _, r in spp.iterrows():
 tsp += ["\\midrule", f"Required (maximum) / available & & & & \\multicolumn{{2}}{{r}}{{{ssp['n_required']:.0f} / {ssp['n_available']}}} \\\\",
         "\\bottomrule", "\\end{tabular}"]
 save_tab("tab_samplesize_pooled", "\n".join(tsp))
+
+# ------------------------------------------------------------------ S14: transport sensitivity (PSA, subtype raking, Gulf)
+psa = pd.read_csv(RES / "e7_psa.csv")
+mac("PsaDraws", int(psa.draws.iloc[0]), "{:,d}")
+mac("NPsaAnchors", psa.anchor.nunique(), "{:d}")
+mac("NPsaAnchorsNew", psa[psa.role == "s14"].anchor.nunique(), "{:d}")
+tp = ["\\begin{tabular}{lllrrlll}", "\\toprule",
+      "Published series & Raking & Open cohort & ESS & Observed & Re-weighted (95\\% interval) & "
+      "Predicted (95\\% interval) & Published \\\\", "\\midrule"]
+for (ak, lab), g in psa.groupby(["anchor", "anchor_label"], sort=False):
+    first = True
+    for _, r in g.iterrows():
+        tp.append(f"{lab if first else ''} & {'ER, PR, HER2 margins' if r.scheme == 'margins' else 'HR$\\times$HER2 subtype'} & "
+                  f"{r.cohort} & {r.ess:.0f} & {pct(r.obs_g3)} & {pct(r.rw_g3)} ({pct(r.rw_g3_lo)}--{pct(r.rw_g3_hi)}) & "
+                  f"{pct(r.pred_g3)} ({pct(r.pred_g3_lo)}--{pct(r.pred_g3_hi)}) & {pct(r.pub_g3) if first else ''} \\\\")
+        first = False
+    tp.append("\\addlinespace")
+save_tab("tab_psa", "\n".join(tp[:-1] + ["\\bottomrule", "\\end{tabular}"]))
+px = psa.set_index(["anchor", "cohort", "scheme"])
+for ak, K in [("saudi_kussaibi2021", "Dam"), ("saudi_durrani2025", "Riy")]:
+    r = px.loc[(ak, "METABRIC", "margins")]
+    mac(f"Psa{K}Rw", 100 * r.rw_g3, "{:.1f}")
+    mac(f"Psa{K}RwLo", 100 * r.rw_g3_lo, "{:.1f}")
+    mac(f"Psa{K}RwHi", 100 * r.rw_g3_hi, "{:.1f}")
+    mac(f"Psa{K}Pub", 100 * r.pub_g3, "{:.1f}")
+    mac(f"Psa{K}Gap", 100 * r.gap_med, "{:+.1f}")
+    mac(f"Psa{K}GapLo", 100 * r.gap_lo, "{:+.1f}")
+    mac(f"Psa{K}GapHi", 100 * r.gap_hi, "{:+.1f}")
+r, r2 = px.loc[("saudi_kussaibi2021", "METABRIC", "subtype")], px.loc[("saudi_kussaibi2021", "METABRIC", "margins")]
+mac("PsaDamSubRw", 100 * r.rw_g3, "{:.1f}")
+mac("PsaDamSubRwLo", 100 * r.rw_g3_lo, "{:.1f}")
+mac("PsaDamSubRwHi", 100 * r.rw_g3_hi, "{:.1f}")
+both = psa.pivot_table(index=["anchor", "cohort"], columns="scheme", values="rw_g3").dropna()
+mac("SubtypeMaxDiff", 100 * (both.subtype - both.margins).abs().max(), "{:.1f}")
+mac("NSubtypeAnchors", both.index.get_level_values(0).nunique(), "{:d}")
+met = psa[psa.cohort == "METABRIC"]
+mac("PsaMetAbove", int((met.rw_g3_lo > met.pub_g3).sum()), "{:d}")
+mac("PsaMetRows", len(met), "{:d}")
+mac("PsaMetRwMin", 100 * met.rw_g3.min(), "{:.0f}")
+mac("PsaMetRwMax", 100 * met.rw_g3.max(), "{:.0f}")
+mac("PsaPubMin", 100 * psa.pub_g3.min(), "{:.0f}")
+mac("PsaPubMax", 100 * psa.pub_g3.max(), "{:.0f}")
+dk = psa[psa.cohort == "Duke MRI"]
+mac("PsaDukeRwMin", 100 * dk.rw_g3.min(), "{:.0f}")
+mac("PsaDukeRwMax", 100 * dk.rw_g3.max(), "{:.0f}")
+mac("PsaDukeBelow", int((dk.gap_lo > 0).sum()), "{:d}")
+mac("PsaDukeRows", len(dk), "{:d}")
+ps14 = pd.read_csv(RES / "e7_pooled_s14.csv").set_index("quantity")
+for q, K in [("g3_saudi_s14", "Saudi"), ("g3_gulf_s14", "Gulf")]:
+    mac(f"Pool{K}Ext", 100 * ps14.loc[q, "pooled"], "{:.1f}")
+    mac(f"Pool{K}ExtLo", 100 * ps14.loc[q, "lo"], "{:.1f}")
+    mac(f"Pool{K}ExtHi", 100 * ps14.loc[q, "hi"], "{:.1f}")
+    mac(f"Pool{K}ExtK", int(ps14.loc[q, "k_studies"]), "{:d}")
+    mac(f"Pool{K}ExtN", int(ps14.loc[q, "n_total"]), "{:,d}")
 
 (OUT / "numbers.tex").write_text("% auto-generated by experiments/report.py -- do not edit\n" +
                                  "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in MACROS.items()) + "\n")

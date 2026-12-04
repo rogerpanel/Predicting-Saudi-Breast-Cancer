@@ -463,6 +463,8 @@ def _rake_frame(d):
 def e7(df):
     log("E7 Saudi case-mix transport (all anchors, pooled anchor, age sensitivity, bootstrap CIs)")
     anchors = yaml.safe_load(open(ROOT / "configs" / "anchors.yaml"))
+    # primary analysis: the v1 anchors only (S14 series enter the labelled sensitivity analyses in e7s)
+    anchors = {k: v for k, v in anchors.items() if v.get("role") != "s14"}
     rake_anchors = {k: v for k, v in anchors.items() if k.startswith("saudi_") and v.get("er_pos") is not None}
     preds = np.load(RES / "e3_preds.npz")
     prior_dev = prior_of(np.load(RES / "e2_oof_mlr.npz")["y"])
@@ -522,6 +524,114 @@ def e7(df):
         pool.append({"quantity": lab, "k_studies": len(lst), "n_total": int(sum(n for _, _, n in lst)), "pooled": p,
                      "lo": lo, "hi": hi, "tau2": tau2, "studies": ";".join(k for k, _, _ in lst)})
     pd.DataFrame(pool).to_csv(RES / "e7_pooled_saudi.csv", index=False)
+
+
+# ----------------------------------------------------------------------------- E7s (S14)
+SUBTYPES = ["hr_pos_her2_neg", "hr_pos_her2_pos", "hr_neg_her2_pos", "tn"]
+
+
+def _s14_frame(d, age):
+    """Raking frame with the anchor's own age cut and the hormone receptor x HER2 subtype."""
+    d = _rake_frame(d)
+    if age:
+        a = (d.age <= age["cut"]) if age["inclusive"] else (d.age < age["cut"])
+        d["age_c"] = a.astype(float).where(d.age.notna())
+    else:
+        d["age_c"] = d["age_le50"]
+    hr = ((d.er == 1) | (d.pr == 1)).astype(float).where(d.er.notna() & d.pr.notna())
+    st = np.select([(hr == 1) & (d.her2 == 0), (hr == 1) & (d.her2 == 1), (hr == 0) & (d.her2 == 1),
+                    (hr == 0) & (d.her2 == 0)], SUBTYPES, default="")
+    d["subtype"] = pd.Series(st, index=d.index).replace("", np.nan)
+    return d
+
+
+def _s14_targets(anc, scheme, rng=None):
+    """Raking targets from published counts. rng=None: point estimate (counts / total; unreported age share
+    0.50). With rng: one draw of every margin from its Jeffreys posterior (Beta / Dirichlet, counts + 0.5);
+    an unreported age share is drawn from Uniform(0.40, 0.60)."""
+    c, t = anc["counts"], {}
+
+    def share(pos, neg):
+        return pos / (pos + neg) if rng is None else rng.beta(pos + 0.5, neg + 0.5)
+
+    def shares(cnt):
+        v = np.array(list(cnt.values()), float)
+        v = v / v.sum() if rng is None else rng.dirichlet(v + 0.5)
+        return dict(zip(cnt, v))
+
+    if scheme == "subtype":
+        t["subtype"] = shares(anc["subtype_counts"])
+    else:
+        for v in ["er", "pr", "her2"]:
+            if c.get(v):
+                q = share(*c[v])
+                t[v] = {1.0: q, 0.0: 1 - q}
+    if c.get("histology"):
+        t["hist_r"] = shares(c["histology"])
+    if c.get("age"):
+        q = share(*c["age"]["counts"])
+    else:
+        lo, hi = CFG["age_le50_sensitivity"][0], CFG["age_le50_sensitivity"][-1]
+        q = CFG["age_le50_default"] if rng is None else rng.uniform(lo, hi)
+    t["age_c"] = {1.0: q, 0.0: 1 - q}
+    return t
+
+
+def e7s(df):
+    """S14: anchor uncertainty (probabilistic sensitivity analysis), joint (subtype) raking, further Saudi and
+    Gulf anchors. Sensitivity analyses: the primary transport analysis (e7) is unchanged."""
+    log("E7s transport sensitivity: anchor-margin draws, subtype raking, Saudi + Gulf anchors (S14)")
+    anchors = yaml.safe_load(open(ROOT / "configs" / "anchors.yaml"))
+    use = {k: v for k, v in anchors.items() if v.get("counts") and v.get("use") != "not_used"}
+    preds = np.load(RES / "e3_preds.npz")
+    B = CFG["transport_psa"]
+    rows = []
+    for akey, anc in use.items():
+        g = anc["grade_counts"]
+        ng = sum(g.values())
+        schemes = (["margins"] if any(anc["counts"].get(v) for v in ["er", "pr", "her2"]) else []) + \
+                  (["subtype"] if anc.get("subtype_counts") else [])
+        for cohort in CFG["transport_cohorts"]:
+            _, y, d = xy(df[df.cohort == cohort], H.FEATURES_FULL)
+            d = _s14_frame(d, anc["counts"].get("age")).reset_index(drop=True)
+            P = (np.load(RES / "e2_oof_mlr.npz")["P"].mean(0) if cohort == CFG["dev_cohort"]
+                 else preds[f"full|mlr|{cohort}"][:, 1:])
+            for scheme in schemes:
+                rng = np.random.default_rng([SEED, list(use).index(akey), CFG["transport_cohorts"].index(cohort),
+                                             schemes.index(scheme)])
+                tg = _s14_targets(anc, scheme)
+                w = ev.rake(d, tg)
+                inc = w > 0
+                dr = []
+                for _ in range(B):
+                    wb = ev.rake(d, _s14_targets(anc, scheme, rng))
+                    pub = rng.beta(g[3] + 0.5, ng - g[3] + 0.5)
+                    dr.append((np.average(y == 2, weights=wb), np.average(P[:, 2], weights=wb), ev.ess(wb), pub))
+                dr = np.array(dr)
+                q = lambda j: np.percentile(dr[:, j], [50, 2.5, 97.5])  # noqa: E731
+                rows.append({
+                    "anchor": akey, "anchor_label": anc["label"], "region": anc.get("region", "saudi"),
+                    "role": anc.get("role", "primary"), "cohort": cohort, "scheme": scheme,
+                    "raked_on": "+".join(tg), "n_raked": int(inc.sum()), "draws": B,
+                    "obs_g3": np.mean(y[inc] == 2), "pub_g3": g[3] / ng, "pub_n": ng,
+                    "rw_g3": np.average(y == 2, weights=w), "pred_g3": np.average(P[:, 2], weights=w),
+                    "ess": ev.ess(w),
+                    **dict(zip(["rw_g3_med", "rw_g3_lo", "rw_g3_hi"], q(0))),
+                    **dict(zip(["pred_g3_med", "pred_g3_lo", "pred_g3_hi"], q(1))),
+                    "ess_med": np.median(dr[:, 2]),
+                    **dict(zip(["gap_med", "gap_lo", "gap_hi"], np.percentile(dr[:, 3] - dr[:, 0], [50, 2.5, 97.5]))),
+                    "p_rw_below_pub": float(np.mean(dr[:, 0] < dr[:, 3]))})
+    pd.DataFrame(rows).to_csv(RES / "e7_psa.csv", index=False)
+    # pooled published grade-3 share with the S14 series (independent, invasive-only series only)
+    pool = []
+    elig = {k: v for k, v in anchors.items() if v.get("grade_counts") and v.get("use") != "pooled_sensitivity_only"
+            and v.get("pool", True)}
+    for lab, sel in [("g3_saudi_s14", lambda v: v.get("region", "saudi") == "saudi"), ("g3_gulf_s14", lambda v: True)]:
+        lst = [(k, v["grade_counts"][3], sum(v["grade_counts"].values())) for k, v in elig.items() if sel(v)]
+        p, lo, hi, tau2 = ev.dl_pool_logit([e for _, e, _ in lst], [n for _, _, n in lst])
+        pool.append({"quantity": lab, "k_studies": len(lst), "n_total": int(sum(n for _, _, n in lst)), "pooled": p,
+                     "lo": lo, "hi": hi, "tau2": tau2, "studies": ";".join(k for k, _, _ in lst)})
+    pd.DataFrame(pool).to_csv(RES / "e7_pooled_s14.csv", index=False)
 
 
 # ----------------------------------------------------------------------------- E8
@@ -913,7 +1023,7 @@ def e14(df):
     log(f"   pooled n = {len(y)}; required n = {s_['n_required']:.0f} ({'met' if s_['met'] else 'not met'})")
 
 
-STAGES = {"e1": e1, "e2": e2, "e2s": e2s, "e3": e3, "e4": e4, "e5": e5, "e6": e6, "e7": e7, "e8": e8, "e2mi": e2mi, "e9": e9, "e2opt": e2opt,
+STAGES = {"e1": e1, "e2": e2, "e2s": e2s, "e3": e3, "e4": e4, "e5": e5, "e6": e6, "e7": e7, "e7s": e7s, "e8": e8, "e2mi": e2mi, "e9": e9, "e2opt": e2opt,
           "e10": e10, "e11": e11, "e12": e12, "e13": e13, "e14": e14}
 
 if __name__ == "__main__":

@@ -252,3 +252,26 @@ def test_masking_mechanisms_hit_the_target_rate():
     p = U.mask_probability(d, "mnar", 0.4, {"g1": 1.0, "g2": 0.5})
     assert p[d["grade"] == 1].mean() > p[d["grade"] == 3].mean()
     assert list(U.npi_group([10, 30, 60], [0, 2, 6], [1, 2, 3])) == [0, 1, 2]
+
+
+def test_s14_anchors_are_sensitivity_only_and_joint_raking_hits_subtype_targets():
+    """S14: added series never enter the primary transport analysis; invasive-only rule holds for every
+    series that is used; raking on the joint subtype reproduces the published subtype shares."""
+    import yaml
+    anchors = yaml.safe_load(open(ROOT / "configs" / "anchors.yaml"))
+    primary = {k for k, v in anchors.items() if v.get("role") != "s14" and v.get("er_pos") is not None}
+    assert primary == {"saudi_kussaibi2021", "saudi_durrani2025"}
+    for k, v in anchors.items():
+        if v.get("role") == "s14":
+            assert v.get("er_pos") is None and v.get("v2") == "pending", k
+            assert ("grade_counts" in v) != (v.get("use") == "not_used"), k   # unused series carry no grade_counts
+    rng = np.random.default_rng(3)
+    lev = ["hr_pos_her2_neg", "hr_pos_her2_pos", "hr_neg_her2_pos", "tn"]
+    d = pd.DataFrame({"subtype": rng.choice(lev, 3000, p=[0.7, 0.1, 0.05, 0.15]),
+                      "age_c": rng.choice([1.0, 0.0], 3000, p=[0.3, 0.7])})
+    cnt = anchors["saudi_alshamsan2022"]["subtype_counts"]
+    tg = {"subtype": {k: c / sum(cnt.values()) for k, c in cnt.items()}, "age_c": {1.0: 0.5, 0.0: 0.5}}
+    w = ev.rake(d, tg)
+    for k, share in tg["subtype"].items():
+        assert abs(np.average(d.subtype == k, weights=w) - share) < 1e-6
+    assert abs(np.average(d.age_c == 1.0, weights=w) - 0.5) < 1e-6
