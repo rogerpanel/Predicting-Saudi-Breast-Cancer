@@ -9,8 +9,7 @@ To the Editors, *The Breast*
 
 Dear Editors,
 
-We submit the original article **"Predicting breast cancer histological grade from routine clinical
-data: multi-cohort external validation, leakage audit and transport to Saudi case-mix"** for
+We submit the original article **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"** for
 consideration in *The Breast*.
 
 **What the paper does.** Histological grade is central to breast cancer care, yet it is often

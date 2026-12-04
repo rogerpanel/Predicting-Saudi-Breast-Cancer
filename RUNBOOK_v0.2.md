@@ -36,7 +36,7 @@ Start with S0 now.
 |---|---|---|---|
 | S0 | Environment, data, reproduce v1 exactly | setup | Done 2026-12-04: 12 v1 tests pass, checksums unchanged, v1 `run.py all` reproduced every result CSV and `numbers.tex` with no diff |
 | S1 | Correct the AI-use declaration | must-fix | Done (declaration + Methods sentence); **PI must confirm the wording** |
-| S2 | Retitle: "Saudi case-mix", not "Saudi patients" | must-fix | Done |
+| S2 | Retitle: "Saudi case-mix", not "Saudi patients" | must-fix | Done; title shortened on 2026-12-04 at the author's request to "Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix" |
 | S3 | One estimator in Table 3 | must-fix | Done: mean of per-repeat metric, within-repeat patient bootstrap; sign(Δ) = sign of AUC difference (asserted in `report.py`) |
 | S4 | Publish the fitted LR model + calculator | must-fix | Done: coefficient tables S18–S20, `results/e11_lr_coefficients.csv`, `tools/calculator.py`, `tools/grade_calculator.html`; unit test passes |
 | S5 | Honest wording for pre-specification | must-fix | Done |

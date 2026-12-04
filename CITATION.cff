@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the accompanying manuscript and this repository."
-title: "Predicting-Saudi-Breast-Cancer: Predicting breast cancer histological grade from routine clinical data: multi-cohort external validation, leakage audit and transport to Saudi case-mix (reproducibility package)"
+title: "Predicting-Saudi-Breast-Cancer: Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix (reproducibility package)"
 version: 1.1.0
 date-released: 2026-12-04
 license: MIT

@@ -1,9 +1,8 @@
-# Predicting breast cancer histological grade from routine clinical data
+# Predicting breast cancer grade from routine clinical data
 
 [![ci](https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer/actions/workflows/ci.yml/badge.svg)](https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer/actions/workflows/ci.yml)
 
-Reproducibility package for the manuscript **"Predicting breast cancer histological grade from routine
-clinical data: multi-cohort external validation, leakage audit and transport to Saudi case-mix"**.
+Reproducibility package for the manuscript **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"**.
 
 The package holds the code, the analysis settings, the result files and the manuscript sources. All
 data are public and are downloaded by a script; no data are stored here. Every table, figure and
