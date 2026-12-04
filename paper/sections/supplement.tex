@@ -67,7 +67,7 @@ prediction interval describes a new cohort and needs at least three cohorts.}\la
 \caption{Multinomial recalibration (Van Hoorde et al.): intercepts with slopes fixed at one, and
 slopes from the recalibration model with one slope per linear predictor (cross-terms fixed at zero, because the two linear predictors are strongly correlated), for grade~2 and grade~3 against grade~1. Perfect
 calibration gives intercepts of 0 and slopes of 1. Internal values are means over repeats.}\label{tab:mcal}
-\input{generated/tab_mcal.tex}
+\tabfit{\input{generated/tab_mcal.tex}}
 \end{table}
 
 \begin{figure}[H]\centering
@@ -84,20 +84,20 @@ $\eta_k$ = intercept$_k$ + $\sum_j x_j b_{kj}$ and P(grade $k$) = $e^{\eta_k}/\s
 Binary predictors are coded 1 = yes; T category is entered as 1, 2 or 3. Intercept update for a
 setting with grade distribution $\pi^*$: add $\log(\pi^*_k/\pi_k)$ to intercept$_k$, where $\pi$
 is the METABRIC prevalence in the last row.}\label{tab:coef}
-\input{generated/tab_coefficients_full.tex}
+\tabfit{\input{generated/tab_coefficients_full.tex}}
 \end{table}
 
 \begin{table}[H]\centering\small
 \caption{The fitted multinomial logistic regression with the core feature set (notation as in
 Supplementary Table~\ref{tab:coef}).}\label{tab:coefcore}
-\input{generated/tab_coefficients_core.tex}
+\tabfit{\input{generated/tab_coefficients_core.tex}}
 \end{table}
 
 \begin{table}[H]\centering\small
 \caption{The fitted proportional-odds model: P(grade $\le k$) = $1/(1+e^{-(c_k-\sum_j x_j b_j)})$,
 with cut-points $c_k$ and coefficients $b$ on the original predictor scale (95\% bootstrap CI). A
 positive coefficient means higher grade.}\label{tab:coeford}
-\input{generated/tab_coefficients_ordinal.tex}
+\tabfit{\input{generated/tab_coefficients_ordinal.tex}}
 \end{table}
 
 \begin{figure}[H]\centering
@@ -128,7 +128,7 @@ scenario.}\label{fig:imp}
 grade~2 (\GTwoN{} patients, \GTwoEvents{} events) according to the out-of-fold predicted probability
 of grade~3 from the routine-variable model (high: at or above \GTwoCut; \GTwoNHigh{} patients). Cox
 hazard ratios.}\label{tab:grade2}
-\input{generated/tab_grade2.tex}
+\tabfit{\input{generated/tab_grade2.tex}}
 \end{table}
 
 \begin{figure}[H]\centering

@@ -2,12 +2,13 @@
 
 \subsection{Cohorts}
 We analysed \NGradedTotal{} patients with a recorded grade in \NGradedCohorts{} cohorts
-(Table~\ref{tab:cohorts}; Supplementary Table~\ref{tab:flow}). The cohorts differed widely: grade~3
+(Table~\ref{tab:cohorts}; Supplementary Table~\ref{tab:flow}; Supplementary Figure~\ref{fig:grade}). The cohorts differed widely: grade~3
 made up \GThreeMetabric\% of METABRIC, \GThreeMsk\% of MSK-2018, which is enriched for advanced
 disease, and \GThreeDuke\% of Duke. The Dammam series had fewer ER-positive and PR-positive tumours
 than every open cohort except a triple-negative series, yet less grade~3 than METABRIC
-(\SaudiGThreeA\%). The associations between grade and each routine variable are given in
-Supplementary Table~\ref{tab:assoc}.
+(\SaudiGThreeA\%). Associations between grade and each variable, and their agreement with the pre-specified
+directions, are in Supplementary Tables~\ref{tab:assoc} and~\ref{tab:shap} and Supplementary
+Figures~\ref{fig:assoc}, \ref{fig:shap} and~\ref{fig:beeswarm}.
 
 \begin{table}[htbp]\centering\small
 \caption{Characteristics of the open cohorts after harmonisation and of two published Saudi hospital
@@ -21,17 +22,15 @@ percentages recomputed from the published counts.}\label{tab:cohorts}
 
 \subsection{Internal validation}
 All learned models performed well above the baseline and almost identically
-(Table~\ref{tab:internal}). The macro-AUC of LR was \MlrIntAuc{} (95\% CI
+(Table~\ref{tab:internal}; Supplementary Figure~\ref{fig:ladder}). The macro-AUC of LR was \MlrIntAuc{} (95\% CI
 \MlrIntAucLo--\MlrIntAucHi) and that of XGBoost \XgbIntAuc; the paired difference was
-\XgbDeltaInt{} (\XgbDeltaIntLo{} to \XgbDeltaIntHi). \NSigBetterThanLr{} models were significantly
-better than LR and \NSigWorseThanLr{} significantly worse, and no model exceeded LR by more than
-\MaxDeltaIntHi{} at the upper confidence limit. The ordinal c-index gave the same ranking (LR
-\MlrIntOrc). Grade~3 was the easiest class to identify (AUC \MlrGThreeAuc{} for LR) and grade~2 the
+\XgbDeltaInt{} (\XgbDeltaIntLo{} to \XgbDeltaIntHi). The number of models significantly better than LR was \NSigBetterThanLr{} (significantly worse:
+\NSigWorseThanLr), also with the ordinal c-index and when predictions were averaged over repeats
+(Supplementary Table~\ref{tab:avgoof}). Grade~3 was the easiest class to identify (AUC \MlrGThreeAuc{} for LR) and grade~2 the
 hardest (\MlrGTwoAuc). Multiple imputation and complete-case analysis changed little (Supplementary
 Table~\ref{tab:mi}). For \ExampleText, the published model gives probabilities of \ExampleGOne\%,
 \ExampleGTwo\% and \ExampleGThree\% for grades 1, 2 and 3. The sample-size criteria were \SSMet{}
-(\SSRequired{} patients required, \SSAvailable{} available), because the grade~1 versus grade~2
-comparison carries little signal.
+(\SSRequired{} patients required, \SSAvailable{} available; Supplementary Table~\ref{tab:ss}).
 
 \begin{table}[htbp]\centering\small
 \caption{Internal validation in METABRIC (nested, \Repeats$\times$ repeated \Folds-fold
@@ -44,8 +43,8 @@ QWK = quadratic-weighted $\kappa$.}\label{tab:internal}
 
 \subsection{External validation}
 Applied unchanged, LR reached a macro-AUC of \MlrExtAuc{} (\MlrMskAucLo--\MlrMskAucHi) in MSK-2018
-and \MlrDukeAuc{} (\MlrDukeAucLo--\MlrDukeAucHi) in Duke (Table~\ref{tab:external}; all models in
-Supplementary Table~\ref{tab:extfull}). Of \NExtComparisons{} paired external comparisons between
+and \MlrDukeAuc{} (\MlrDukeAucLo--\MlrDukeAucHi) in Duke (Table~\ref{tab:external}; Supplementary Tables~\ref{tab:extfull}, \ref{tab:lodo}
+and~\ref{tab:lj}). Of \NExtComparisons{} paired external comparisons between
 another learned model and LR, \NExtSigBetter{} favoured the other model and \NExtSigWorse{} favoured
 LR. Across the \MetaCoreK{} external cohorts with the core predictor set, the pooled macro-AUC of LR
 was \MetaCoreAuc{} (\MetaCoreAucLo--\MetaCoreAucHi), with a 95\% prediction interval of
@@ -53,8 +52,8 @@ was \MetaCoreAuc{} (\MetaCoreAucLo--\MetaCoreAucHi), with a 95\% prediction inte
 Supplementary Figure~\ref{fig:forest}). Developing the model on pooled cohorts with cohort-specific
 intercepts did not help: in internal--external cross-validation the macro-AUC in the held-out cohort
 was \IecvMskAuc{} for MSK-2018 and \IecvDukeAuc{} for Duke, differing from the METABRIC-only model
-by \IecvMskDelta{} and \IecvDukeDelta{} (Supplementary Table~\ref{tab:iecv}), and the pooled data
-still did not meet the sample-size criteria.
+by \IecvMskDelta{} and \IecvDukeDelta{}, and the pooled data still did not meet the sample-size
+criteria (Supplementary Tables~\ref{tab:iecv} and~\ref{tab:sspooled}).
 
 \begin{table}[htbp]\centering\small
 \caption{External validation of models developed in METABRIC and applied without refitting: the
@@ -70,7 +69,8 @@ stayed close to one (MSK-2018 \CalSlopeMskRaw; Duke \CalSlopeDukeRaw), but the l
 predictions was wrong in opposite directions. In MSK-2018, \PrevMsk{} of patients had grade~3
 against a mean prediction of \PredMsk{} (intercept \CalIntMskRaw); in Duke, \PrevDuke{} against
 \PredDuke{} (intercept \CalIntDukeRaw). Re-estimating the intercept alone removed this
-miscalibration (Figure~\ref{fig:cal}; Supplementary Tables~\ref{tab:cal}--\ref{tab:mcal}). The
+miscalibration (Figure~\ref{fig:cal}; Supplementary Tables~\ref{tab:cal}, \ref{tab:oe} and~\ref{tab:mcal};
+Supplementary Figure~\ref{fig:mcal}). The
 prediction interval for the grade-3 intercept in a new cohort ran from \MetaCoreCalIntPiLo{} to
 \MetaCoreCalIntPiHi, so neither the direction nor the size of miscalibration can be predicted in
 advance. Decision curves showed net benefit over treating all or no patients as grade~3 above
@@ -84,13 +84,13 @@ externally (solid) and after a cross-fitted intercept update (dashed). Right: de
 \end{figure*}
 
 \subsection{Leakage audit and radiomics}
-Every shortcut inflated apparent performance (Supplementary Table~\ref{tab:leak}). The largest
+Every shortcut inflated apparent performance (Supplementary Table~\ref{tab:leak}; Supplementary Figure~\ref{fig:leak}). The largest
 inflation in macro-AUC was \LeakMaxInfl{} (\LeakMaxInflLo{} to \LeakMaxInflHi), from adding the
 Nottingham component scores; the confidence interval excluded zero in \NLeakSig{} of \NLeakRows{}
 comparisons. In Duke, 529 MRI radiomic features gave a macro-AUC of \DukeRadAuc{} against
 \DukeClinAuc{} for the clinical variables, and adding them to the clinical variables changed the
 macro-AUC by \DukeFusDelta{} (\DukeFusDeltaLo{} to \DukeFusDeltaHi; Supplementary
-Table~\ref{tab:duke}).
+Table~\ref{tab:duke}; Supplementary Figure~\ref{fig:duke}).
 
 \subsection{Utility of imputing a missing grade}
 The survival analysis included \ImpN{} patients and \ImpEvents{} breast cancer deaths; with complete
@@ -101,16 +101,15 @@ nearly unbiased hazard ratios in every scenario (absolute bias in the log hazard
 \ImpOtherBiasAbsMax). Multiple imputation from the grade model's probabilities, which ignores the
 outcome, \ImpLrMiAttenuates{} the hazard ratio (ratio to the full-data value
 \ImpLrMiHrRatioMin--\ImpLrMiHrRatioMax). Multiple imputation with the outcome had the smallest error
-in \ImpNBestMiOut{} of \ImpNScen{} scenarios, by a small margin (root-mean-square error
-\ImpRmseMiOutMcar{} against \ImpRmseCcMcar{} for complete cases with 40\% masked at random). Among
+in \ImpNBestMiOut{} of \ImpNScen{} scenarios, by a small margin. Among
 patients with a masked grade, the most probable grade reproduced the Nottingham Prognostic Index
 group in \ImpAgreeSingleMin--\ImpAgreeSingleMax\%, \ImpSingleBestAgree{} than the other strategies
-(\ImpAgreeOtherMin--\ImpAgreeOtherMax\%) (Table~\ref{tab:imp}; all scenarios in
-Supplementary Table~\ref{tab:impfull}). In the exploratory analysis of grade~2, the \GTwoPctHigh\%
+(\ImpAgreeOtherMin--\ImpAgreeOtherMax\%) (Table~\ref{tab:imp}; Supplementary
+Table~\ref{tab:impfull}; Supplementary Figure~\ref{fig:imp}). In the exploratory analysis of grade~2, the \GTwoPctHigh\%
 of patients with a high predicted probability of grade~3 had worse survival (hazard ratio
 \GTwoHrUnadj, \GTwoHrUnadjLo--\GTwoHrUnadjHi; 10-year survival \GTwoBcssHigh\% against
 \GTwoBcssLow\%), but not after adjustment for the variables that define the prediction
-(\GTwoHrFull, \GTwoHrFullLo--\GTwoHrFullHi; Supplementary Table~\ref{tab:grade2}).
+(\GTwoHrFull, \GTwoHrFullLo--\GTwoHrFullHi; Supplementary Table~\ref{tab:grade2}; Supplementary Figure~\ref{fig:grade2km}).
 
 \begin{table}[htbp]\centering\small
 \caption{Handling a missing grade in a Cox model of breast-cancer-specific survival (METABRIC;
@@ -125,7 +124,7 @@ MI = multiple imputation; NPI = Nottingham Prognostic Index.}\label{tab:imp}
 \subsection{Transport to Saudi case-mix}
 Re-weighted to the Dammam profile, the grade-3 share of METABRIC rose from \ObsGThreeMet\% to
 \RwGThreeMet\% (95\% CI \RwGThreeMetLo--\RwGThreeMetHi\%), against \SaudiGThreeA\% published for
-Dammam (Figure~\ref{fig:transport}; Supplementary Table~\ref{tab:transport}). The Saudi case-mix
+Dammam (Figure~\ref{fig:transport}; Supplementary Tables~\ref{tab:transport} and~\ref{tab:agesens}). The Saudi case-mix
 therefore predicts \emph{more} grade~3, not less. The share rose in every cohort, by \ShiftMin{} to
 \ShiftMax{} percentage points under the Dammam profile and \ShiftMinB{} to \ShiftMaxB{} points under
 the Riyadh profile, and the METABRIC model would predict \PredGThreeMet\% grade~3 for patients with
@@ -133,9 +132,9 @@ the Dammam profile. Drawing the published margins from their sampling distributi
 (METABRIC, Dammam profile: \PsaDamRwLo--\PsaDamRwHi\%), as did re-weighting to joint receptor
 subtypes (largest difference \SubtypeMaxDiff{} points in \NSubtypeAnchors{} series). Across
 \NPsaAnchors{} Saudi and Gulf series, re-weighted METABRIC had \PsaMetRwMin--\PsaMetRwMax\% grade~3
-and the series themselves reported \PsaPubMin--\PsaPubMax\%; re-weighted METABRIC exceeded the
-published share in \PsaMetAbove{} of \PsaMetRows{} comparisons (Supplementary
-Table~\ref{tab:psa}). The level depended on the source cohort: re-weighted Duke had
+and the series themselves reported \PsaPubMin--\PsaPubMax\%; the re-weighted share was above the
+published share, with an interval excluding zero, in \PsaMetAbove{} of \PsaMetRows{} comparisons
+(Supplementary Table~\ref{tab:psa}). The level depended on the source cohort: re-weighted Duke had
 \PsaDukeRwMin--\PsaDukeRwMax\% grade~3, below the published share in \PsaDukeBelow{} of
 \PsaDukeRows{} comparisons.
 

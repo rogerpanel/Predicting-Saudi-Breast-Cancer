@@ -1,0 +1,25 @@
+\begin{tabular}{lllrrrr}
+\toprule
+Feature set & Model & Measure & Cohorts & Pooled (95\% CI) & 95\% prediction interval & $\tau^2$ \\
+\midrule
+full & Multinomial LR & Macro-AUC & 2 & 0.710 (0.576 to 0.814) & not estimable ($k<3$) & 0.000 \\
+full & Multinomial LR & G3-AUC & 2 & 0.751 (0.340 to 0.947) & not estimable ($k<3$) & 0.031 \\
+full & Multinomial LR & ORC & 2 & 0.724 (0.310 to 0.939) & not estimable ($k<3$) & 0.031 \\
+full & Multinomial LR & Calibration intercept (G3) & 2 & -0.02 (-12.79 to +12.75) & not estimable ($k<3$) & 2.014 \\
+\addlinespace
+full & XGBoost & Macro-AUC & 2 & 0.715 (0.580 to 0.820) & not estimable ($k<3$) & 0.000 \\
+full & XGBoost & G3-AUC & 2 & 0.757 (0.258 to 0.965) & not estimable ($k<3$) & 0.051 \\
+full & XGBoost & ORC & 2 & 0.735 (0.293 to 0.949) & not estimable ($k<3$) & 0.037 \\
+full & XGBoost & Calibration intercept (G3) & 2 & -0.04 (-12.95 to +12.87) & not estimable ($k<3$) & 2.058 \\
+\addlinespace
+core & Multinomial LR & Macro-AUC & 5 & 0.711 (0.643 to 0.771) & 0.558 to 0.828 & 0.031 \\
+core & Multinomial LR & G3-AUC & 5 & 0.752 (0.674 to 0.816) & 0.556 to 0.880 & 0.058 \\
+core & Multinomial LR & ORC & 5 & 0.758 (0.622 to 0.856) & 0.379 to 0.941 & 0.211 \\
+core & Multinomial LR & Calibration intercept (G3) & 5 & -0.21 (-1.21 to +0.79) & -2.96 to +2.54 & 0.616 \\
+\addlinespace
+core & XGBoost & Macro-AUC & 5 & 0.705 (0.645 to 0.758) & 0.568 to 0.812 & 0.025 \\
+core & XGBoost & G3-AUC & 5 & 0.747 (0.670 to 0.811) & 0.555 to 0.875 & 0.055 \\
+core & XGBoost & ORC & 5 & 0.727 (0.639 to 0.801) & 0.502 to 0.876 & 0.071 \\
+core & XGBoost & Calibration intercept (G3) & 5 & -0.30 (-1.33 to +0.74) & -3.14 to +2.55 & 0.660 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,13 @@
+\begin{tabular}{lllrrrrr}
+\toprule
+Held-out cohort & Development data & $n$ dev / test & Macro-AUC (95\% CI) & ORC (95\% CI) & $\Delta$ macro-AUC vs METABRIC only (95\% CI) & Cal. intercept (G3) & Cal. slope (G3) \\
+\midrule
+METABRIC & MSK-2018 + Duke MRI & 2210 / 2386 & 0.722 (0.705--0.739) & 0.727 (0.705--0.750) & -- & -0.36 & 1.06 \\
+\addlinespace
+MSK-2018 & METABRIC & 2386 / 1573 & 0.710 (0.685--0.734) & 0.696 (0.661--0.728) & -- & +0.99 & 1.03 \\
+MSK-2018 & METABRIC + Duke MRI & 3023 / 1573 & 0.705 (0.680--0.729) & 0.694 (0.660--0.726) & -0.005 (-0.009, -0.001) & +1.19 & 1.01 \\
+\addlinespace
+Duke MRI & METABRIC & 2386 / 637 & 0.709 (0.681--0.737) & 0.752 (0.718--0.784) & -- & -1.02 & 0.96 \\
+Duke MRI & METABRIC + MSK-2018 & 3959 / 637 & 0.703 (0.676--0.730) & 0.748 (0.716--0.780) & -0.006 (-0.013, +0.001) & -1.38 & 1.00 \\
+\bottomrule
+\end{tabular}

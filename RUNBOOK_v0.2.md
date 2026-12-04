@@ -34,30 +34,42 @@ Start with S0 now.
 
 | Id | Step | Type | Status |
 |---|---|---|---|
-| S0 | Environment, data, reproduce v1 exactly | setup | To do |
-| S1 | Correct the AI-use declaration | must-fix | To do |
-| S2 | Retitle: "Saudi case-mix", not "Saudi patients" | must-fix | To do |
-| S3 | One estimator in Table 3 | must-fix | To do |
-| S4 | Publish the fitted LR model + calculator | must-fix | To do |
-| S5 | Honest wording for pre-specification | must-fix | To do |
-| S6 | Minor consistency fixes (k-NN range, leakage table, wording) | must-fix | To do |
-| S7 | Ordinal c-index (ORC) and multinomial calibration | upgrade | To do |
-| S8 | Random-effects meta-analysis of external performance | upgrade | To do |
-| S9 | Leakage audit with repeats and CIs | upgrade | To do |
-| S10 | TabPFN (R5) | upgrade | To do (needs HF token) |
-| S11 | Utility demo: masked-grade imputation in METABRIC (survival) | upgrade, high value | To do |
-| S12 | Grade-2 re-stratification and survival | upgrade | To do |
-| S13 | Pooled development with internal–external CV | upgrade | To do |
-| S14 | Transport: joint raking, anchor uncertainty, Gulf anchors (R6) | upgrade | To do |
-| S15 | Related-work and novelty claim | must-fix | To do |
-| S16 | Imaging arms R8–R9: decide scope | decision | To do (PI) |
-| S17 | Restructure to The Breast format (3,000 words) | submission | To do |
-| S18 | V1 automated DOI check | verification | To do |
-| S19 | V2 blind second transcription of Saudi anchors | verification | To do (human) |
-| S20 | V3 STROBE checklist + TRIPOD+AI pointers fixed | verification | To do |
-| S21 | V4 clean-machine re-run + GitHub Action | verification | To do |
-| S22 | G1 Zenodo release, CITATION.cff, repo name | release | To do |
-| S23 | Final submission package | submission | To do |
+| S0 | Environment, data, reproduce v1 exactly | setup | Done 2026-12-04: 12 v1 tests pass, checksums unchanged, v1 `run.py all` reproduced every result CSV and `numbers.tex` with no diff |
+| S1 | Correct the AI-use declaration | must-fix | Done (declaration + Methods sentence); **PI must confirm the wording** |
+| S2 | Retitle: "Saudi case-mix", not "Saudi patients" | must-fix | Done |
+| S3 | One estimator in Table 3 | must-fix | Done: mean of per-repeat metric, within-repeat patient bootstrap; sign(Δ) = sign of AUC difference (asserted in `report.py`) |
+| S4 | Publish the fitted LR model + calculator | must-fix | Done: coefficient tables S18–S20, `results/e11_lr_coefficients.csv`, `tools/calculator.py`, `tools/grade_calculator.html`; unit test passes |
+| S5 | Honest wording for pre-specification | must-fix | Done |
+| S6 | Minor consistency fixes (k-NN range, leakage table, wording) | must-fix | Done |
+| S7 | Ordinal c-index (ORC) and multinomial calibration | upgrade | Done: ORC in Tables 2–3; multinomial recalibration (one slope per linear predictor) in Table S17, Figure S9 |
+| S8 | Random-effects meta-analysis of external performance | upgrade | Done: Table S16, Figure S5 |
+| S9 | Leakage audit with repeats and CIs | upgrade | Done: 10 repeats, bootstrap CIs; 8 of 8 intervals exclude zero |
+| S10 | TabPFN (R5) | upgrade | **Not run: needs a Hugging Face token (stop rule).** One-line explanation kept in Limitations |
+| S11 | Utility demo: masked-grade imputation in METABRIC (survival) | upgrade, high value | Done. **Finding weakens the imputation claim** (model-only MI attenuates the grade HR; outcome-based MI and complete case are near unbiased); abstract, Results and Discussion changed accordingly |
+| S12 | Grade-2 re-stratification and survival | upgrade | Done (exploratory): split separates survival unadjusted, not after full adjustment |
+| S13 | Pooled development with internal–external CV | upgrade | Done: pooling gave no gain; pooled sample size still not met (5,978 needed vs 4,596) |
+| S14 | Transport: joint raking, anchor uncertainty, Gulf anchors (R6) | upgrade | Done as labelled sensitivity analyses (primary raking unchanged): 5 further Saudi/Gulf series, subtype raking, 1,000-draw PSA. New values await V2 (S19) |
+| S15 | Related-work and novelty claim | must-fix | Done; all new references verified against Crossref |
+| S16 | Imaging arms R8–R9: decide scope | decision | Recommended default applied (imaging-arm sentence and references removed); **awaiting PI decision** |
+| S17 | Restructure to The Breast format (3,000 words) | submission | Done: main text 2,986 words, abstract 250, 6 display items; every supplementary item cited from the main text |
+| S18 | V1 automated DOI check | verification | Done: 0 mismatches, 0 uncited (`docs/citation_report_v2.md`) |
+| S19 | V2 blind second transcription of Saudi anchors | verification | Template ready (`docs/anchors_blind_template.yaml`, `scripts/diff_anchors.py`); **human step pending** |
+| S20 | V3 STROBE checklist + TRIPOD+AI pointers fixed | verification | Done: STROBE (Table S27) and TRIPOD+AI (Table S26) compile with valid pointers; **official TRIPOD+AI item wording not checked against the published checklist (offline)** |
+| S21 | V4 clean-machine re-run + GitHub Action | verification | CI workflow added (badge in README; first run happens on GitHub). Clean end-to-end re-run from a fresh clone: see note below the table |
+| S22 | G1 Zenodo release, CITATION.cff, repo name | release | Repo name, README, CITATION.cff (v1.1.0) fixed. **Zenodo DOI and tag need the PI's login (stop rule)**; `cffconvert --validate` not run; `LICENSE` file is empty |
+| S23 | Final submission package | submission | Package built (`make paper overleaf review`); cover letter draft in `docs/cover_letter.md`; **PI sign-off pending** |
+
+**Human actions outstanding (2026-12-04).** (1) PI confirms the AI-use wording (S1) and the choice to
+drop the imaging arms (S16). (2) Hugging Face token if TabPFN is wanted (S10). (3) A second person
+fills `docs/anchors_blind_template.yaml` from the source papers; then run
+`python scripts/diff_anchors.py docs/anchors_blind_<initials>.yaml` (S19). (4) Zenodo–GitHub link, tag
+`v1.1.0`, DOI into `CITATION.cff` and `declarations.tex` (S22). (5) Put licence text and copyright holder
+in the empty `LICENSE` file. (6) Check the TCIA dataset citation (`saha2021dukedata`, not in Crossref),
+the two literature figures quoted in the Discussion (AUC 0.835, Kim 2025; 198 patients and AUC 0.795,
+Wang 2026) and the TRIPOD+AI item wording against the sources. (7) Confirm that the anonymous mirror
+link in `main.tex` exists before a double-anonymised submission. (8) Authors, funding, competing
+interests, cover letter (S23). The S11–S14 analyses were added after the main experiments and were not
+registered on OSF beforehand; the manuscript says so.
 
 Already done in v1 (do not redo): R3 (10×5 CV, 2,000 bootstraps), R4 (MI m=20), R7 (sample size,
 criteria **not met**: 4,477 needed vs 2,386), R10 (Duke clinical + radiomics), R11 (no hand-typed

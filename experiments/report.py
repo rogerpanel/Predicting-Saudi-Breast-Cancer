@@ -301,9 +301,8 @@ import json as _json  # noqa: E402
 _st = _json.load(open(RES / "optional_models_status.json")) if (RES / "optional_models_status.json").exists() else {}
 mac("TabpfnStatus", "run" if "tabpfn" in e2.index else "not run", "{}")
 mac("TabpfnLimitation", "" if "tabpfn" in e2.index else
-    "The pre-specified tabular foundation model (TabPFN) could not be run because its weights are distributed "
-    "through a gated repository that was not reachable from the build environment; the code path is in place "
-    "(\\texttt{make tabpfn}). ", "{}")
+    "The planned tabular foundation model (TabPFN) was not run, because its weights need a registered "
+    "account (\\texttt{make tabpfn}). ", "{}")
 
 # ------------------------------------------------------------------ Table 4 + Figure 3: external & LODO
 e3 = pd.read_csv(RES / "e3_external.csv")
@@ -1187,7 +1186,7 @@ both = psa.pivot_table(index=["anchor", "cohort"], columns="scheme", values="rw_
 mac("SubtypeMaxDiff", 100 * (both.subtype - both.margins).abs().max(), "{:.1f}")
 mac("NSubtypeAnchors", both.index.get_level_values(0).nunique(), "{:d}")
 met = psa[psa.cohort == "METABRIC"]
-mac("PsaMetAbove", int((met.rw_g3_lo > met.pub_g3).sum()), "{:d}")
+mac("PsaMetAbove", int((met.gap_hi < 0).sum()), "{:d}")  # published minus re-weighted, both drawn
 mac("PsaMetRows", len(met), "{:d}")
 mac("PsaMetRwMin", 100 * met.rw_g3.min(), "{:.0f}")
 mac("PsaMetRwMax", 100 * met.rw_g3.max(), "{:.0f}")

@@ -1,11 +1,11 @@
 \begin{abstract}
 \textbf{Background:} Histological grade guides breast cancer treatment but is often missing from
-records and is only moderately reproducible. We measured how well routine clinical variables predict
+records and only moderately reproducible. We measured how well routine clinical variables predict
 grade, whether such models transport, and what they predict under Saudi case-mix.
 \textbf{Methods:} We harmonised \NGradedTotal{} graded invasive breast cancers from
 \NGradedCohorts{} public cohorts. Seven models were developed in METABRIC (\NMetabric{} patients)
-with nested cross-validation and validated unchanged in five external cohorts. We assessed
-discrimination, calibration and decision curves, quantified data leakage, tested imputation of a
+with nested cross-validation and validated in five external cohorts. We assessed
+discrimination and calibration, quantified data leakage, tested imputation of a
 masked grade in a survival analysis, and re-weighted the cohorts to published Saudi and Gulf
 case-mix.
 \textbf{Results:} Logistic regression reached a macro-AUC of \MlrIntAuc{} (95\% CI
@@ -18,8 +18,8 @@ from the model's probabilities alone biased its hazard ratio (ratio
 \ImpLrMiHrRatioMin--\ImpLrMiHrRatioMax); imputation that included the outcome did not. Re-weighting
 to the Dammam case-mix raised each cohort's grade-3 share by \ShiftMin{} to \ShiftMax{} points, and
 a METABRIC model would predict \PredGThreeMet\% grade~3 against \SaudiGThreeA\% published.
-\textbf{Conclusions:} Routine variables predict grade moderately and consistently, and logistic
+\textbf{Conclusions:} Routine variables predict grade moderately and consistently; logistic
 regression is sufficient. Local recalibration is essential, and models trained on Western cohorts
 would over-predict high-grade disease relative to published Saudi series. The model should not
-replace an outcome-based imputation model in survival analyses.
+replace outcome-based imputation in survival analyses.
 \end{abstract}

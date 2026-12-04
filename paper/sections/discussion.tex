@@ -4,12 +4,12 @@ The routine clinicopathological record carries moderate, reproducible informatio
 cancer grade: macro-AUCs were \IntAucMinR--\IntAucMaxR{} internally and \ExtAucMin--\ExtAucMax{}
 across five external cohorts from three continents. Three findings matter for anyone who builds or
 uses such models. First, flexibility did not help. No learner beat logistic regression internally,
-and external differences were rare and went in both directions, in line with reviews of clinical
+and external differences were rare and went in both directions, as in other clinical
 prediction models~\citep{christodoulou2019lr}. Second, predictor effects transported (calibration
 slopes close to one) but the level of the predictions did not: the same model under-predicted
 grade~3 in one cohort and over-predicted it in another, and an update of the intercept corrected
 both. Third, each leakage shortcut that is easy to take with public breast cancer data inflated
-performance, by up to \LeakMaxInfl{} in macro-AUC, which is more than the distance between a useless
+performance, by up to \LeakMaxInfl{} in macro-AUC, more than the distance between a useless
 model and the best correctly validated one.
 
 \paragraph{Comparison with other work}
@@ -17,33 +17,30 @@ Routine variables are already used to approximate a genomic assay: the Magee equ
 nomograms estimate the Oncotype DX recurrence score, with grade among their
 inputs~\citep{flanagan2008magee,klein2013magee,orucevic2017nomogram,shibata2024rsnomogram}. We
 found no externally validated model that predicts grade itself from routine variables on open data.
-Image-based graders reach higher discrimination. A pathology foundation model reported an AUC of
-0.835 for grade on whole-slide images~\citep{kim2025grade}, and deep-learning graders reproduce the
+Image-based graders reach higher discrimination: a pathology foundation model reported an AUC of
+0.835 on whole-slide images~\citep{kim2025grade}, and deep-learning graders reproduce the
 prognostic value of grade~\citep{wang2022deepgrade,sharma2024nhg}. Those models need the slide; ours
-needs only the record, and is the baseline that an image model should beat in the same patients. In
-Duke, MRI radiomics did not beat it. A recent MRI radiomics study of 198 patients reported an AUC of
-0.795 without a clinical comparator~\citep{wang2026dcemrigrade}; such results are hard to interpret
-without one.
+needs only the record, and is the baseline an image model should beat in the same patients. In
+Duke, MRI radiomics did not beat it; an MRI radiomics study of 198 patients reported an AUC of
+0.795 without a clinical comparator~\citep{wang2026dcemrigrade}.
 
 \paragraph{Use for a missing grade}
-Filling in a missing grade is the use most often proposed for a model of this kind. The masking
+The masking
 study does not support using the model's probabilities alone to impute grade for a survival
 analysis: that weakened the estimated effect of grade, as expected when the outcome is left out of
 an imputation model~\citep{white2009cox}. Complete-case analysis and multiple imputation that
 includes the outcome estimated the effect of grade well, and the prediction model added nothing to
 them. Its measurable advantage was for the individual record: the most probable grade reproduced
 the prognostic-index group more often than the alternatives. This supports its use for quality
-checks and for descriptive completion of records, with local recalibration, and not for effect
-estimation. The split of grade~2 by predicted probability separated survival, but this
+checks and descriptive completion of records, not for effect estimation. The split of grade~2 by predicted probability separated survival, but this
 reflected tumour size, nodal status and receptor status, which the model uses, and it does not show
 new prognostic information.
 
 \paragraph{Meaning for Saudi Arabia}
 Re-weighting to the receptor, histology and age profile of Saudi and Gulf series raised the grade-3
 share of every open cohort, yet the published series report less grade~3 than the re-weighted
-METABRIC and MSK-2018 cohorts, and more than re-weighted Duke. Uncertainty in the published margins
-and the joint distribution of the receptors did not explain the gap. Several explanations remain.
-Grading practice differs between laboratories, most of all at the border of grades 2 and
+METABRIC and MSK-2018 cohorts; re-weighted Duke lay on either side. Uncertainty in the published margins
+and the joint distribution of the receptors did not explain the gap. Grading practice differs between laboratories, most of all at the border of grades 2 and
 3~\citep{vandooijeweert2020variation}; summary data cannot address this. ER and HER2 assays and
 positivity cut-offs changed over the periods covered (one series used a 10\% cut-off for ER), which
 alters the case-mix that we matched; we could not correct for it. Referral and stage mix differ:
@@ -73,5 +70,4 @@ logistic regression is sufficient. Discrimination transports across countries; b
 frequencies do not, so local recalibration is essential, and results that rely on grade-containing
 variables or on preprocessing before data splitting should not be trusted. Under Saudi case-mix,
 models trained on Western cohorts would over-predict grade~3 relative to published Saudi series.
-The model, its coefficients and all code are public, so these findings can be checked and extended
-as new data become available.
+The model and all code are public, so these findings can be checked and extended.

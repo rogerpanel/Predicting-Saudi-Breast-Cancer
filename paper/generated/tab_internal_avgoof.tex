@@ -1,0 +1,13 @@
+\begin{tabular}{lrrr}
+\toprule
+Model & Macro-AUC, mean of repeats (primary) & Macro-AUC, repeat-averaged predictions & $\Delta$ vs LR, repeat-averaged (95\% CI) \\
+\midrule
+Majority class & 0.499 & 0.496 & -0.228 (-0.255, -0.203) \\
+Multinomial LR & 0.725 & 0.725 & ref. \\
+Ordinal LR (prop. odds) & 0.725 & 0.726 & +0.001 (-0.004, +0.006) \\
+k-NN & 0.715 & 0.717 & -0.008 (-0.016, +0.001) \\
+Random forest & 0.724 & 0.726 & +0.001 (-0.007, +0.009) \\
+XGBoost & 0.723 & 0.725 & +0.001 (-0.006, +0.008) \\
+LightGBM & 0.719 & 0.723 & -0.001 (-0.010, +0.007) \\
+\bottomrule
+\end{tabular}

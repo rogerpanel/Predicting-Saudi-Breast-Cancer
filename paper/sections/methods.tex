@@ -2,8 +2,8 @@
 
 \subsection{Design and data}
 This is a secondary analysis of de-identified public data, reported according to
-TRIPOD+AI~\citep{collins2024tripodai} and STROBE~\citep{vonelm2007strobe} (checklists, full methods
-and the study framework are in the Supplementary Material). The analysis settings were fixed in a
+TRIPOD+AI~\citep{collins2024tripodai} and STROBE~\citep{vonelm2007strobe} (Supplementary Tables~\ref{tab:tripod} and~\ref{tab:strobe}; full methods and study framework,
+Supplementary Figure~\ref{fig:framework}). The analysis settings were fixed in a
 configuration file before the main experiments; the study was not prospectively registered. We used
 every open cohort we found with patient-level grade: METABRIC (UK and Canada;
 development)~\citep{curtis2012metabric,pereira2016metabric}; MSK-2018~\citep{razavi2018msk} and
@@ -31,7 +31,7 @@ standardisation and the model formed one pipeline that was fitted on training da
 hyper-parameters were tuned in an inner cross-validation. Classes were not
 rebalanced~\citep{vandengoorbergh2022imbalance}. The required sample size was calculated with the
 criteria of Riley et al.\ for multinomial models~\citep{riley2020samplesize,pate2023multinomial}. The
-fitted LR model is published in full (Supplementary Table~\ref{tab:coef}), with a calculator.
+fitted LR model is published in full (Supplementary Tables~\ref{tab:coef}--\ref{tab:coeford}), with a calculator.
 
 \subsection{Validation and performance}
 Internal validation used nested \Folds-fold cross-validation in METABRIC, repeated \Repeats{} times.
