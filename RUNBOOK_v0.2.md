@@ -55,7 +55,7 @@ Start with S0 now.
 | S18 | V1 automated DOI check | verification | Done: 0 mismatches, 0 uncited (`docs/citation_report_v2.md`) |
 | S19 | V2 blind second transcription of Saudi anchors | verification | Template ready (`docs/anchors_blind_template.yaml`, `scripts/diff_anchors.py`); **human step pending** |
 | S20 | V3 STROBE checklist + TRIPOD+AI pointers fixed | verification | Done: STROBE (Table S27) and TRIPOD+AI (Table S26) compile with valid pointers; **official TRIPOD+AI item wording not checked against the published checklist (offline)** |
-| S21 | V4 clean-machine re-run + GitHub Action | verification | CI workflow added (badge in README; first run happens on GitHub). Clean end-to-end re-run from a fresh clone: see note below the table |
+| S21 | V4 clean-machine re-run + GitHub Action | verification | Done 2026-12-04: fresh clone, `run.py all` + `report.py`; result files and `numbers.tex` identical to the committed ones (three stale files from before the estimator and recalibration changes were replaced by the clean-run output: `e2mi.csv`, `e9_duke_radiomics.csv`, `e14_iecv.csv`). CI workflow added; its first run happens on GitHub |
 | S22 | G1 Zenodo release, CITATION.cff, repo name | release | Repo name, README, CITATION.cff (v1.1.0) fixed. **Zenodo DOI and tag need the PI's login (stop rule)**; `cffconvert --validate` not run; `LICENSE` file is empty |
 | S23 | Final submission package | submission | Package built (`make paper overleaf review`); cover letter draft in `docs/cover_letter.md`; **PI sign-off pending** |
 
