@@ -50,6 +50,6 @@ most 85 characters. Current counts: see `make wordcount` in the code repository 
 this package was built).
 
 ## Before submission
-Replace the placeholder names in `authors.tex`, `authors_titlepage.tex` and
+Check the author details in `authors.tex`, `authors_titlepage.tex` and
 `author_declarations.tex`; confirm the AI-use statement in `sections/declarations.tex`; add the
 archive DOI to `sections/declarations.tex` when it exists.

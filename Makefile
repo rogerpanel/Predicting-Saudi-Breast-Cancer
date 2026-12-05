@@ -16,7 +16,7 @@ report:
 	$(PY) experiments/report.py
 
 paper:
-	cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex manuscript_anonymised.tex title_page.tex highlights.tex graphical_abstract.tex
+	cd paper && latexmk -g -pdf -interaction=nonstopmode -halt-on-error main.tex manuscript_anonymised.tex title_page.tex highlights.tex graphical_abstract.tex
 
 clean:
 	rm -rf results/*.csv results/*.npz results/*.json data/processed paper/generated paper/*.aux paper/*.log paper/*.bbl paper/*.blg paper/*.fls paper/*.fdb_latexmk paper/*.out
@@ -33,7 +33,7 @@ calculator: ## worked example from the published coefficients
 overleaf:   ## self-contained Overleaf project: all manuscript sources + editable author files + guide
 	rm -rf dist/overleaf dist/overleaf.zip && mkdir -p dist/overleaf
 	cd paper && cp -r *.tex refs.bib sections figures generated ../dist/overleaf/
-	cp paper/overleaf/* dist/overleaf/
+	cp paper/overleaf/OVERLEAF_README.md dist/overleaf/
 	rm -f dist/overleaf/generated/*.png
 	cd dist/overleaf && zip -qr ../overleaf.zip . && cd .. && rm -rf overleaf
 
@@ -47,6 +47,10 @@ tabpfn:     ## optional TabPFN rung: export HF_TOKEN=... (licence accepted at hu
 review:     ## reviewer archive: committed files minus export-ignore paths, owner name removed
 	rm -rf dist/reviewer-package dist/reviewer-package.zip && mkdir -p dist
 	git archive --format=tar --prefix=reviewer-package/ HEAD | tar -x -C dist
+	cd dist/reviewer-package && rm -f paper/authors.tex paper/authors_titlepage.tex paper/author_declarations.tex \
+	  paper/title_page.tex paper/title_page.pdf paper/main.pdf && \
+	  sed -i '/family-names/,/affiliation/c\  - name: "Anonymous (withheld for double-anonymised review)"' CITATION.cff && \
+	  sed -i 's/Aminat Abiola Ajibola, author of/The authors of/' LICENSE
 	cd dist/reviewer-package && sed -i '/badge.svg/d' README.md && \
 	  grep -rIl "rogerpanel" . | xargs -r sed -i 's#https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer#[repository link withheld for review]#g; s#rogerpanel#[owner]#g'
 	cd dist && zip -qr reviewer-package.zip reviewer-package && rm -rf reviewer-package

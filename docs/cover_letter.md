@@ -1,6 +1,6 @@
-# Cover letter (draft for the corresponding author to complete and sign)
+# Cover letter
 
-> Draft prepared for RUNBOOK v0.2 step S23. Text in [brackets] must be completed by the authors.
+> Text in [brackets] remains for the author to complete.
 > No result number is typed here by hand: quote numbers from the compiled manuscript only.
 
 [Date]
@@ -9,11 +9,11 @@ To the Editors, *The Breast*
 
 Dear Editors,
 
-We submit the original article **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"** for
+I submit the original article **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"** for
 consideration in *The Breast*.
 
 **What the paper does.** Histological grade is central to breast cancer care, yet it is often
-missing from registry and trial records and is only moderately reproducible. We asked how much of
+missing from registry and trial records and is only moderately reproducible. I asked how much of
 grade can be recovered from the variables that every record already holds (age, menopausal status,
 ER, PR, HER2, histological type, tumour size and nodal status), using only open, patient-level data
 from several countries, and what such a model would predict under the case-mix of Saudi patients.
@@ -21,19 +21,19 @@ from several countries, and what such a model would predict under the case-mix o
 **Why it should interest your readers.**
 
 1. *External validation and calibration, not only discrimination.* Models developed in METABRIC were
-   frozen and tested in five external cohorts. We report calibration for all three grades, a
+   frozen and tested in five external cohorts. The paper reports calibration for all three grades, a
    random-effects summary with prediction intervals, and a simple intercept update.
 2. *A simple model is enough.* Logistic regression was not beaten by any flexible learner. The full
    model (coefficients, intercepts, a worked example and a calculator) is published, so others can
    use and test it.
-3. *A leakage audit.* We measure, with confidence intervals, how much common shortcuts in public
+3. *A leakage audit.* The paper measures, with confidence intervals, how much common shortcuts in public
    breast cancer data (grade-containing variables, preprocessing before data splitting,
    record-level splitting) inflate apparent performance.
-4. *A tested use.* In a masking study with breast-cancer-specific survival we compare ways of
-   handling a missing grade, and we report honestly where the prediction model helps and where a
+4. *A tested use.* In a masking study with breast-cancer-specific survival the paper compares ways of
+   handling a missing grade, and reports honestly where the prediction model helps and where a
    standard imputation model that includes the outcome is better.
-5. *Relevance to Saudi Arabia and the Gulf.* We re-weight the open cohorts to published Saudi and
-   Gulf case-mix, with a probabilistic sensitivity analysis of the published figures, and show why
+5. *Relevance to Saudi Arabia and the Gulf.* The open cohorts are re-weighted to published Saudi and
+   Gulf case-mix, with a probabilistic sensitivity analysis of the published figures, which shows why
    a model trained elsewhere needs local recalibration.
 
 **Open data and reproducibility.** All data are public and are downloaded with recorded checksums;
@@ -44,19 +44,26 @@ release]. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Sup
 
 **Use of generative AI.** As declared in the manuscript, the analysis code was written, and the
 manuscript text was drafted and edited, with the assistance of a generative AI tool (Claude Code,
-Anthropic) under the authors' direction. The authors reviewed and verified the code, the results
-and the text, and take full responsibility for the content. [The corresponding author must confirm
-that this statement matches the declaration in the manuscript and the journal's current policy.]
+Anthropic) under the author's direction. The author reviewed and verified the code, the results
+and the text, and takes full responsibility for the content.
 
-**Declarations.** The work is original, is not under consideration elsewhere, and all authors have
+**Declarations.** The work is original, is not under consideration elsewhere, and the sole author has
 approved the submission. No ethics approval was required (secondary analysis of de-identified
-public data). Funding: [to be completed]. Competing interests: [to be completed].
+public data). Funding: this research did not receive any specific grant from funding agencies in the public,
+commercial, or not-for-profit sectors. Competing interests: none.
 
 **Suggested reviewers.** [to be completed]
 
 Yours sincerely,
 
-[Corresponding author: name, affiliation, address, e-mail]
+Dr. Aminat Abiola Ajibola  
+Assistant Professor  
+College of Computer Science and Engineering  
+University of Hafr Al-Batin  
+Eastern Province, Kingdom of Saudi Arabia  
+Telephone: +966-550047554  
+E-mail: a3ajibola@gmail.com  
+ORCID: 0000-0003-3387-6845
 
 ---
 
@@ -64,7 +71,7 @@ Yours sincerely,
 
 | Item | File | Status |
 |---|---|---|
-| Title page (separate) | `paper/title_page.pdf` | built; author block to complete |
+| Title page (separate) | `paper/title_page.pdf` | built |
 | Manuscript (named) | `paper/main.pdf` | built |
 | Manuscript (anonymised, line-numbered) | `paper/manuscript_anonymised.pdf` | built |
 | Highlights | `paper/highlights.pdf` | built |
@@ -73,6 +80,6 @@ Yours sincerely,
 | Cover letter | this file | draft |
 | Overleaf / reviewer archives | `make overleaf review` → `dist/` | built on demand |
 
-## Items that need the authors (not done by the AI assistant)
+## Items that need the author (not done by the AI assistant)
 
 See the "Human actions" list at the end of `RUNBOOK_v0.2.md`.

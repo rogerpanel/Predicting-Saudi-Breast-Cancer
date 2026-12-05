@@ -157,5 +157,5 @@ Code: MIT (`LICENSE`). Data remain under their custodians' terms. Please cite th
 repository (`CITATION.cff`).
 
 The analysis code was written with the assistance of a generative AI coding tool (Claude Code,
-Anthropic) under the authors' direction. The authors reviewed it and are responsible for it. The same
+Anthropic) under the author's direction. The author reviewed it and is responsible for it. The same
 declaration appears in the manuscript.
