@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble the upload set for Breast Cancer Research and Treatment in dist/submission/.
 
-    1_manuscript_latex.zip   manuscript.tex (one self-contained file: title page, abstract, text,
+    1_manuscript_latex.zip   main.tex (one self-contained file: title page, abstract, text,
                              tables, declarations, references) + Fig1.pdf, Fig2.pdf, ...
     1_manuscript.pdf         the same file compiled, for checking against the journal's own PDF
     2_ESM_1.pdf              Supplementary Information (separate supplementary file)
@@ -70,6 +70,18 @@ def main() -> int:
             junk.unlink()
     text = FIG.sub(lambda m: f"\\includegraphics{{{names[m.group(1)]}.pdf}}%\n", text)
 
+    # 1b. resolve build switches so the file depends on nothing else
+    text = text.replace("\\newif\\ifanon\n", "").replace("\\ifdefined\\ANON \\anontrue \\fi\n", "")
+    text = re.sub(r"\\if(?:anon|defined\\ANON)\n.*?\\else\n(.*?)\\fi\n", lambda m: m.group(1), text, flags=re.S)
+    text = re.sub(r"\\IfFileExists\{author_declarations\.tex\}\{(% --- begin author_declarations\.tex\n.*?% --- end author_declarations\.tex\n)\}\{.*?\[To be added\.\]\}",
+                  lambda m: m.group(1), text, flags=re.S)
+    # the figures are PDFs now, so the drawing packages and styles are not needed
+    text = re.sub(r"% --- begin figures/pgfstyle\.tex\n.*?% --- end figures/pgfstyle\.tex\n", "", text, flags=re.S)
+    text = re.sub(r"\\(usepackage\{tikz\}|usetikzlibrary\{[^}]*\}|usepackage\{pgfplots,pgfplotstable\}|pgfplotsset\{compat=[^}]*\}|usepgfplotslibrary\{[^}]*\})\n", "", text)
+    text = re.sub(r"^% --- (begin|end) .*\n", "", text, flags=re.M)
+    for bad in ("IfFileExists", "ifanon", "ANON", "pgfplots", "To be added"):
+        assert bad not in text, f"{bad} is still in the flattened manuscript"
+
     # 2. references to the Supplementary Information -> their numbers
     supp = dict(re.findall(r"\\newlabel\{([^}]+)\}\{\{([^}]*)\}", (PAPER / "supplementary.aux").read_text()))
     own = set(re.findall(r"\\label\{([^}]+)\}", text))
@@ -96,14 +108,14 @@ def main() -> int:
     assert n == 1, "bibliography commands not found"
     assert not re.search(r"^[^%\n]*\\input\{", text, re.M), "an \\input was not inlined"
 
-    (WORK / "manuscript.tex").write_text(text)
+    (WORK / "main.tex").write_text(text)
     for _ in range(3):
-        run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "manuscript.tex"], WORK)
-    log = (WORK / "manuscript.log").read_text()
+        run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"], WORK)
+    log = (WORK / "main.log").read_text()
     if "undefined" in log:
         sys.exit("the flattened manuscript has undefined references or citations")
-    shutil.copy(WORK / "manuscript.pdf", OUT / "1_manuscript.pdf")
-    files = [WORK / "manuscript.tex"] + sorted(WORK.glob("Fig*.pdf"))
+    shutil.copy(WORK / "main.pdf", OUT / "1_manuscript.pdf")
+    files = [WORK / "main.tex"] + sorted(WORK.glob("Fig*.pdf"))
     with zipfile.ZipFile(OUT / "1_manuscript_latex.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(f, f.name)
