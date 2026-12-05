@@ -39,7 +39,7 @@ from several countries, and what such a model would predict under the case-mix o
 **Open data and reproducibility.** All data are public and are downloaded with recorded checksums;
 none are redistributed. One command regenerates every table, figure and number in the paper. The
 code, configuration, result files and unit tests are available at
-<https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer>. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Information.
+<https://anonymous.4open.science/r/Breast-Cancer-prediction/>. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Information.
 
 **Use of generative AI.** As declared in the manuscript, the analysis code was written, and the
 manuscript text was drafted and edited, with the assistance of a generative AI tool (Claude Code,

@@ -45,7 +45,7 @@ const titlePage = doc([
   field("CRediT authorship contribution statement", "Aminat Abiola Ajibola: Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing – original draft, Writing – review and editing."),
   field("Acknowledgements", "None."),
   field("Ethics", "Secondary analysis of de-identified, publicly released data; no ethics approval or consent was required."),
-  field("Data and code availability", "All data are public. Code, configuration and result files that reproduce every number in the paper are available at https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer."),
+  field("Data and code availability", "All data are public. Code, configuration and result files that reproduce every number in the paper are available at https://anonymous.4open.science/r/Breast-Cancer-prediction/."),
   field("Declaration of generative AI and AI-assisted technologies", "The analysis code was written, and the manuscript text was drafted and edited, with the assistance of a generative AI tool (Claude Code, Anthropic) under the author's direction. The author reviewed and verified the code, the results and the text, and takes full responsibility for the content. The full declaration is in the manuscript."),
 ]);
 
