@@ -50,7 +50,7 @@ review:     ## reviewer archive: committed files minus export-ignore paths, owne
 	cd dist/reviewer-package && rm -f paper/authors.tex paper/authors_titlepage.tex paper/author_declarations.tex \
 	  paper/title_page.tex paper/title_page.pdf paper/main.pdf && \
 	  sed -i '/family-names/,/affiliation/c\  - name: "Anonymous (withheld for double-anonymised review)"' CITATION.cff && \
-	  sed -i 's/Aminat Abiola Ajibola, author of/The authors of/' LICENSE
+	  sed -i 's/^Copyright (c) 2026 .* of "/Copyright (c) 2026 The authors of "/' LICENSE
 	cd dist/reviewer-package && sed -i '/badge.svg/d' README.md && \
 	  grep -rIl "rogerpanel" . | xargs -r sed -i 's#https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer#[repository link withheld for review]#g; s#rogerpanel#[owner]#g'
 	cd dist && zip -qr reviewer-package.zip reviewer-package && rm -rf reviewer-package
