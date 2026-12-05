@@ -1,5 +1,5 @@
 PY ?= python3
-.PHONY: all data test experiments report paper clean overleaf release tabpfn review refs wordcount calculator
+.PHONY: all data test experiments report paper clean overleaf release tabpfn review refs wordcount calculator docx
 
 all: data test experiments report paper
 
@@ -48,9 +48,13 @@ review:     ## reviewer archive: committed files minus export-ignore paths, owne
 	rm -rf dist/reviewer-package dist/reviewer-package.zip && mkdir -p dist
 	git archive --format=tar --prefix=reviewer-package/ HEAD | tar -x -C dist
 	cd dist/reviewer-package && rm -f paper/authors.tex paper/authors_titlepage.tex paper/author_declarations.tex \
-	  paper/title_page.tex paper/title_page.pdf paper/main.pdf && \
+	  paper/title_page.tex paper/title_page.pdf paper/main.pdf \
+	  docs/submission/title_page.docx docs/submission/cover_letter.docx scripts/make_docx.js && \
 	  sed -i '/family-names/,/affiliation/c\  - name: "Anonymous (withheld for double-anonymised review)"' CITATION.cff && \
 	  sed -i 's/^Copyright (c) 2026 .* of "/Copyright (c) 2026 The authors of "/' LICENSE
 	cd dist/reviewer-package && sed -i '/badge.svg/d' README.md && \
 	  grep -rIl "rogerpanel" . | xargs -r sed -i 's#https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer#[repository link withheld for review]#g; s#rogerpanel#[owner]#g'
 	cd dist && zip -qr reviewer-package.zip reviewer-package && rm -rf reviewer-package
+
+docx:       ## Word title page and cover letter for the submission system (needs node and the docx package)
+	PY=$(PY) NODE_PATH=$$(npm root -g) node scripts/make_docx.js

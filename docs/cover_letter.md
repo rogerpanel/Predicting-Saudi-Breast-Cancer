@@ -1,13 +1,13 @@
 # Cover letter
 
-> Text in [brackets] remains for the author to complete.
 > No result number is typed here by hand: quote numbers from the compiled manuscript only.
 
-[Date]
+5 December 2026
 
-To the Editors, *The Breast*
+The Editor-in-Chief  
+*The Breast*
 
-Dear Editors,
+Dear Editor,
 
 I submit the original article **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"** for
 consideration in *The Breast*.
@@ -39,8 +39,7 @@ from several countries, and what such a model would predict under the case-mix o
 **Open data and reproducibility.** All data are public and are downloaded with recorded checksums;
 none are redistributed. One command regenerates every table, figure and number in the paper. The
 code, configuration, result files and unit tests are available at
-<https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer> [archived DOI: to be added at
-release]. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Material.
+<https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer>. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Material.
 
 **Use of generative AI.** As declared in the manuscript, the analysis code was written, and the
 manuscript text was drafted and edited, with the assistance of a generative AI tool (Claude Code,
@@ -51,8 +50,6 @@ and the text, and takes full responsibility for the content.
 approved the submission. No ethics approval was required (secondary analysis of de-identified
 public data). Funding: this research did not receive any specific grant from funding agencies in the public,
 commercial, or not-for-profit sectors. Competing interests: none.
-
-**Suggested reviewers.** [to be completed]
 
 Yours sincerely,
 
@@ -77,7 +74,8 @@ ORCID: 0000-0003-3387-6845
 | Highlights | `paper/highlights.pdf` | built |
 | Graphical abstract | `paper/graphical_abstract.pdf` | built |
 | Supplementary Material (methods, results, tables, figures, TRIPOD+AI, STROBE) | final pages of the manuscript PDF | built; split into a separate file at upload if the system asks |
-| Cover letter | this file | draft |
+| Cover letter | `docs/submission/cover_letter.docx` (built from this file by `make docx`) | built |
+| Title page (Word) | `docs/submission/title_page.docx` | built |
 | Overleaf / reviewer archives | `make overleaf review` → `dist/` | built on demand |
 
 ## Items that need the author (not done by the AI assistant)
