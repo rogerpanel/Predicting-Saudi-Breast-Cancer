@@ -57,7 +57,7 @@ Start with S0 now.
 | S20 | V3 STROBE checklist + TRIPOD+AI pointers fixed | verification | Done: STROBE (Table S27) and TRIPOD+AI (Table S26) compile with valid pointers; **official TRIPOD+AI item wording not checked against the published checklist (offline)** |
 | S21 | V4 clean-machine re-run + GitHub Action | verification | Done 2026-12-04: fresh clone, `run.py all` + `report.py`; result files and `numbers.tex` identical to the committed ones (three stale files from before the estimator and recalibration changes were replaced by the clean-run output: `e2mi.csv`, `e9_duke_radiomics.csv`, `e14_iecv.csv`). CI workflow added; its first run happens on GitHub |
 | S22 | G1 Zenodo release, CITATION.cff, repo name | release | Repo name, README, CITATION.cff (v1.1.0) fixed. **Zenodo DOI and tag need the PI's login (stop rule)**; `cffconvert --validate` not run; `LICENSE` file is empty |
-| S23 | Final submission package | submission | Package built (`make paper overleaf review`); cover letter draft in `docs/cover_letter.md`; **PI sign-off pending** |
+| S23 | Final submission package | submission | Retargeted on 2026-12-05 to *Breast Cancer Research and Treatment* (Springer) at the author's decision, because The Breast has no fee-free route. `make paper docx submission` builds `dist/submission/`: LaTeX archive (single file + figures), separate Supplementary Information, cover letter. Journal instructions could not be read automatically; **author to check them before upload** |
 
 **Human actions outstanding (2026-12-04).** (1) PI confirms the AI-use wording (S1) and the choice to
 drop the imaging arms (S16). (2) Hugging Face token if TabPFN is wanted (S10). (3) A second person

@@ -19,3 +19,4 @@ paper/*.out
 paper/*.synctex.gz
 paper/*.spl
 paper/main.pdf
+paper/supplementary.pdf

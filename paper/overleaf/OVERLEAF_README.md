@@ -6,32 +6,36 @@ In Menu → Main document choose the file you want to build:
 
 | Main document | Produces |
 |---|---|
-| `main.tex` | named manuscript with the Supplementary Material at the end |
-| `manuscript_anonymised.tex` | the same without author details, with line numbers |
-| `title_page.tex` | separate title page |
-| `highlights.tex` | highlights (3–5 bullets, 85 characters each at most) |
-| `graphical_abstract.tex` | graphical abstract |
+| `main.tex` | the manuscript for *Breast Cancer Research and Treatment*: title page, abstract, text, tables, figures, declarations, references |
+| `supplementary.tex` | the Supplementary Information (uploaded to the journal as a separate file) |
+| `title_page.tex` | a separate title page, only if a journal asks for one |
 
-The figures are drawn by LaTeX (pgfplots), so the first compile of `main.tex` takes one to two
-minutes. If a free Overleaf plan times out, switch Menu → Compile mode to *Fast [draft]* while
-editing, or compile on a computer with `latexmk -pdf main.tex`.
+`highlights.tex` and `graphical_abstract.tex` are kept from the earlier Elsevier version; this
+journal does not use them.
+
+The two documents refer to each other's tables and figures. The numbers come from the stored files
+`main.aux` and `supplementary.aux`, so do not delete them. If you add, remove or reorder a table or
+figure, those numbers can be out of date on Overleaf; rebuild on a computer with `make paper` to be
+sure, and use `make submission` to produce the files for upload.
+
+The figures are drawn by LaTeX (pgfplots), so the first compile takes one to two minutes. If a free
+Overleaf plan times out, switch Menu → Compile mode to *Fast [draft]* while editing.
 
 ## What to edit
 
 | To change | Edit |
 |---|---|
-| Authors and affiliations (named manuscript) | `authors.tex` |
+| Author, affiliation, e-mail, ORCID | `authors.tex` |
 | Authors on the title page | `authors_titlepage.tex`, and the bracketed fields in `title_page.tex` |
-| Contributions, funding, competing interests, acknowledgements | `author_declarations.tex` |
-| Title, keywords, journal name | `main.tex` (also the title in `title_page.tex`) |
+| Funding, competing interests, author contributions | `author_declarations.tex` |
+| Title, keywords | `main.tex` (title also in `supplementary.tex` and `title_page.tex`) |
 | Abstract | `sections/abstract.tex` (limit 250 words) |
-| Introduction, Methods, Results, Discussion | `sections/introduction.tex`, `methods.tex`, `results.tex`, `discussion.tex` (limit 3,000 words together) |
-| Data, ethics, AI-use statements | `sections/declarations.tex` |
+| Introduction, Methods, Results, Discussion | `sections/introduction.tex`, `methods.tex`, `results.tex`, `discussion.tex` (kept under 3,000 words together) |
+| Data, ethics, consent, AI-use statements | `sections/declarations.tex` |
 | Supplementary Methods and Results | `sections/supp_methods.tex`, `sections/supp_results.tex` |
 | Supplementary tables and figures (captions, order) | `sections/supplement.tex` |
 | TRIPOD+AI and STROBE checklists | `sections/tripod.tex`, `sections/strobe.tex` |
 | References | `refs.bib` |
-| Highlights | `highlights.tex` |
 | Repository link | `\CodeURL` near the top of `main.tex` |
 
 ## What not to edit by hand
@@ -44,9 +48,10 @@ analysis, run `make report`, and upload the new `generated/` folder.
 You can freely change the wording around a macro, move a table or figure, or edit a caption (captions
 are in the `sections/` files, not in `generated/`).
 
-## Limits to keep (The Breast)
-Main text 3,000 words, abstract 250 words, six tables and figures in the main text, highlights of at
-most 85 characters. Current counts: see `make wordcount` in the code repository (2,986 and 250 when
+## Limits to keep
+Abstract 250 words with the headings Purpose, Methods, Results, Conclusion. The main text is kept
+under 3,000 words with six tables and figures. Check the journal's current instructions before
+submission. Current counts: see `make wordcount` in the code repository (2,986 and 250 when
 this package was built).
 
 ## Before submission

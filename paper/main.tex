@@ -1,77 +1,56 @@
-% Main manuscript, Elsevier elsarticle (target: The Breast; main text <= 3,000 words, abstract <= 250, <= 6 display items).
-% Named build:       latexmk -pdf main.tex
-% Blinded build:     latexmk -pdf manuscript_anonymised.tex   (defines \ANON before loading this file)
-\documentclass[preprint,12pt,a4paper]{elsarticle}
+% Main manuscript (target: Breast Cancer Research and Treatment, Springer).
+% Contains the title page, structured abstract, text, tables, figures, declarations and references.
+% The Supplementary Information is a separate file (supplementary.tex -> ESM_1.pdf).
+% Build: latexmk -pdf main.tex supplementary.tex   (each reads the other's .aux for cross-references)
+\documentclass[12pt,a4paper]{article}
 \newif\ifanon
 \ifdefined\ANON \anontrue \fi
-\usepackage[T1]{fontenc}
-\usepackage{newtxtext,newtxmath}
-\usepackage[scaled=0.92]{helvet}
-\usepackage{microtype}
-\usepackage{amsmath}
-\usepackage{booktabs,array,longtable,graphicx,float,placeins}
-\usepackage{adjustbox}
-\usepackage{enumitem}
-\usepackage{xcolor}
-\usepackage{url}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\input{preamble.tex}
 \usepackage{lineno}
-\usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,calc,matrix}
-\usepackage{pgfplots,pgfplotstable}
-\pgfplotsset{compat=1.18}
-\usepgfplotslibrary{groupplots}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{xr}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
-\biboptions{sort&compress}
-\setlength{\parskip}{2pt}
-\input{generated/numbers.tex}
-\input{figures/pgfstyle.tex}
-\newcommand{\tabfit}[1]{\resizebox{\linewidth}{!}{#1}}
-% repository link: replace with the anonymous mirror for review and the public URL/DOI after acceptance
+\externaldocument{supplementary}
 \ifdefined\ANON
 \newcommand{\CodeURL}{\url{https://anonymous.4open.science/r/bc-grade-opendata}}
 \else
 \newcommand{\CodeURL}{\url{https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer}}
 \fi
-\journal{The Breast}
-
-\begin{document}
-\ifanon\linenumbers\fi
-
-\begin{frontmatter}
-\title{Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix}
-
 \ifanon
-\author{[Author details removed for double-anonymised review]}
+\newcommand{\AuthorNames}{[Author details removed for anonymised review]}
+\newcommand{\AuthorDetails}{}
 \else
 \IfFileExists{authors.tex}{\input{authors.tex}}{\input{authors_placeholder.tex}}
 \fi
+\renewenvironment{abstract}{\section*{Abstract}}{}
+
+\begin{document}
+\onehalfspacing
+\linenumbers
+
+\begin{center}
+{\Large\bfseries Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix\par}
+\vspace{1em}
+{\large \AuthorNames\par}
+\vspace{0.6em}
+{\small \AuthorDetails}
+\end{center}
 
 \input{sections/abstract.tex}
 
-\begin{keyword}
-breast cancer \sep histological grade \sep clinical prediction model \sep external validation \sep
-calibration \sep Saudi Arabia
-\end{keyword}
-\end{frontmatter}
+\noindent\textbf{Keywords:} Breast cancer; Histological grade; Clinical prediction model; External
+validation; Calibration; Saudi Arabia
 
+\clearpage
 \input{sections/introduction.tex}
 \input{sections/methods.tex}
 \input{sections/results.tex}
 \input{sections/discussion.tex}
 \input{sections/declarations.tex}
 
-\bibliographystyle{elsarticle-num}
+\bibliographystyle{unsrtnat}
 \bibliography{refs}
-
-\clearpage
-% ---------------------------------------------------------------- Supplementary Material
-\renewcommand{\thesection}{S\arabic{section}}
-\renewcommand{\thetable}{S\arabic{table}}
-\renewcommand{\thefigure}{S\arabic{figure}}
-\setcounter{section}{0}\setcounter{table}{0}\setcounter{figure}{0}
-\begin{center}{\Large\bfseries Supplementary Material}\end{center}
-\input{sections/supp_methods.tex}
-\input{sections/supp_results.tex}
-\input{sections/supplement.tex}
 
 \end{document}

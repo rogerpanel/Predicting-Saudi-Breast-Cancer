@@ -1,5 +1,5 @@
 PY ?= python3
-.PHONY: all data test experiments report paper clean overleaf release tabpfn review refs wordcount calculator docx
+.PHONY: all data test experiments report paper clean overleaf release tabpfn review refs wordcount calculator docx submission
 
 all: data test experiments report paper
 
@@ -16,7 +16,8 @@ report:
 	$(PY) experiments/report.py
 
 paper:
-	cd paper && latexmk -g -pdf -interaction=nonstopmode -halt-on-error main.tex manuscript_anonymised.tex title_page.tex highlights.tex graphical_abstract.tex
+	cd paper && latexmk -g -pdf -interaction=nonstopmode -halt-on-error main.tex supplementary.tex
+	cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex supplementary.tex manuscript_anonymised.tex title_page.tex
 
 clean:
 	rm -rf results/*.csv results/*.npz results/*.json data/processed paper/generated paper/*.aux paper/*.log paper/*.bbl paper/*.blg paper/*.fls paper/*.fdb_latexmk paper/*.out
@@ -24,7 +25,7 @@ clean:
 refs:       ## V1 reference check against Crossref -> docs/citation_report_v2.md (needs network)
 	$(PY) scripts/check_refs.py
 
-wordcount:  ## main-text and abstract word counts with all number macros expanded (The Breast: 3,000 / 250)
+wordcount:  ## main-text and abstract word counts with all number macros expanded (targets: 3,000 / 250)
 	$(PY) scripts/wordcount.py
 
 calculator: ## worked example from the published coefficients
@@ -32,7 +33,7 @@ calculator: ## worked example from the published coefficients
 
 overleaf:   ## self-contained Overleaf project: all manuscript sources + editable author files + guide
 	rm -rf dist/overleaf dist/overleaf.zip && mkdir -p dist/overleaf
-	cd paper && cp -r *.tex refs.bib sections figures generated ../dist/overleaf/
+	cd paper && cp -r *.tex main.aux supplementary.aux refs.bib sections figures generated ../dist/overleaf/
 	cp paper/overleaf/OVERLEAF_README.md dist/overleaf/
 	rm -f dist/overleaf/generated/*.png
 	cd dist/overleaf && zip -qr ../overleaf.zip . && cd .. && rm -rf overleaf
@@ -48,13 +49,16 @@ review:     ## reviewer archive: committed files minus export-ignore paths, owne
 	rm -rf dist/reviewer-package dist/reviewer-package.zip && mkdir -p dist
 	git archive --format=tar --prefix=reviewer-package/ HEAD | tar -x -C dist
 	cd dist/reviewer-package && rm -f paper/authors.tex paper/authors_titlepage.tex paper/author_declarations.tex \
-	  paper/title_page.tex paper/title_page.pdf paper/main.pdf \
+	  paper/title_page.tex paper/title_page.pdf paper/main.pdf paper/supplementary.pdf \
 	  docs/submission/title_page.docx docs/submission/cover_letter.docx scripts/make_docx.js && \
 	  sed -i '/family-names/,/affiliation/c\  - name: "Anonymous (withheld for double-anonymised review)"' CITATION.cff && \
 	  sed -i 's/^Copyright (c) 2026 .* of "/Copyright (c) 2026 The authors of "/' LICENSE
 	cd dist/reviewer-package && sed -i '/badge.svg/d' README.md && \
 	  grep -rIl "rogerpanel" . | xargs -r sed -i 's#https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer#[repository link withheld for review]#g; s#rogerpanel#[owner]#g'
 	cd dist && zip -qr reviewer-package.zip reviewer-package && rm -rf reviewer-package
+
+submission: ## upload set for Breast Cancer Research and Treatment -> dist/submission/ (run make paper docx first)
+	$(PY) scripts/make_submission.py
 
 docx:       ## Word title page and cover letter for the submission system (needs node and the docx package)
 	PY=$(PY) NODE_PATH=$$(npm root -g) node scripts/make_docx.js

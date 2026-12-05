@@ -133,9 +133,10 @@ docs/         reference-check reports · template for the second transcription
 
 ## 8. Manuscript
 
-`make paper` builds the manuscript (`paper/main.pdf`), the anonymised line-numbered version, the
-title page, the highlights and the graphical abstract. The Supplementary Material (methods, results,
-tables, figures, TRIPOD+AI and STROBE checklists) forms the final pages of the manuscript PDF.
+`make paper` builds the manuscript (`paper/main.pdf`) and the Supplementary Information
+(`paper/supplementary.pdf`: methods, results, tables, figures, TRIPOD+AI and STROBE checklists).
+`make submission` assembles the upload set in `dist/submission/`: one LaTeX archive (a single
+`.tex` file with the figures), the supplementary PDF and the cover letter.
 `make wordcount` reports the word counts. `make overleaf` writes `dist/overleaf.zip`, a
 self-contained project for Overleaf (see `OVERLEAF_README.md` inside it). `make review` writes the
 archive for reviewers.

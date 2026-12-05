@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Word counts for the submission limits (The Breast: main text <= 3,000 words, abstract <= 250).
+"""Word counts for the submission limits (abstract <= 250 words for Breast Cancer Research and Treatment; main text kept <= 3,000 by choice).
 
 Number macros from paper/generated/numbers.tex are expanded first, so generated numbers count as
 words. Floats (tables, figures and their captions), citations and labels are excluded. Uses

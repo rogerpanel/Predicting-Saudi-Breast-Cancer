@@ -1,0 +1,19 @@
+% Shared preamble of main.tex, supplementary.tex and the stand-alone figure builds.
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs,array,longtable,graphicx,float,placeins}
+\usepackage{adjustbox}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,matrix}
+\usepackage{pgfplots,pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\input{generated/numbers.tex}
+\input{figures/pgfstyle.tex}
+\newcommand{\tabfit}[1]{\resizebox{\linewidth}{!}{#1}}

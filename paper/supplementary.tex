@@ -1,0 +1,34 @@
+% Supplementary Information (Online Resource 1; uploaded as a separate file, ESM_1.pdf).
+% Build together with main.tex: latexmk -pdf main.tex supplementary.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\input{preamble.tex}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{xr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\externaldocument{main}
+\newcommand{\CodeURL}{\url{https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\refname}{Supplementary references}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Supplementary Information\par}
+\vspace{0.8em}
+{\large Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix\par}
+\vspace{0.6em}
+{\small \emph{Breast Cancer Research and Treatment}\par
+\IfFileExists{authors.tex}{Aminat Abiola Ajibola, College of Computer Science and Engineering, University of Hafr Al-Batin, Kingdom of Saudi Arabia. E-mail: a3ajibola@gmail.com}{}\par}
+\end{center}
+\noindent Table, figure and section numbers that begin with ``S'' refer to this file; other numbers
+refer to the main article.
+
+\input{sections/supp_methods.tex}
+\input{sections/supp_results.tex}
+\input{sections/supplement.tex}
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

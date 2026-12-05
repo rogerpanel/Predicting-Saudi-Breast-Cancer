@@ -1,5 +1,13 @@
-\section*{Data and code availability}
-All data are publicly available from their custodians: cBioPortal studies \path{brca_metabric},
+\section*{Statements and Declarations}
+
+\ifanon
+\paragraph{Funding, competing interests and author contributions} Withheld for anonymised review.
+\else
+\IfFileExists{author_declarations.tex}{\input{author_declarations.tex}}{\paragraph{Funding,
+competing interests and author contributions} [To be added.]}
+\fi
+
+\paragraph{Data and code availability} All data are publicly available from their custodians: cBioPortal studies \path{brca_metabric},
 \path{breast_msk_2018}, \path{brca_mbcproject_2022}, \path{brca_sanger}, \path{brca_broad},
 \path{brca_bccrc} and \path{brca_tcga_pan_can_atlas_2018}; the clinical and imaging-feature tables of the Duke-Breast-Cancer-MRI collection of The Cancer
 Imaging Archive~\citep{saha2021dukedata} (doi:10.7937/TCIA.e3sv-re93; CC BY-NC 4.0, which permits this
@@ -10,25 +18,13 @@ SHA-256 checksums recorded in the repository (files retrieved 17--18 October 202
 result files and the manuscript sources are available at \CodeURL; \texttt{make all} reproduces every
 table, figure and in-text number.
 
-\section*{Ethics statement}
-Secondary analysis of de-identified, publicly released data; no ethics approval or consent was
-required. The study was not registered.
+\paragraph{Ethics approval} This is a secondary analysis of de-identified, publicly released data.
+No ethics approval was required. The study was not registered.
 
-\section*{Patient and public involvement}
-None. Patients and the public were not involved in the design, conduct, reporting or dissemination
-plans of this study.
+\paragraph{Consent to participate and consent to publish} Not applicable: the study used only
+de-identified public data and contains no individual person's data.
 
-\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
-During the preparation of this work the author used Claude (Anthropic) via Claude Code to write and
+\paragraph{Use of generative AI} During the preparation of this work the author used Claude (Anthropic) via Claude Code to write and
 test analysis code, to check references and to draft and edit text. The author specified the analysis
 plan, reviewed all code and output, verified the results against the generated result files, and takes
 full responsibility for the content of the publication.
-
-\ifanon
-\section*{Declarations}
-Funding, competing interests, author contributions and acknowledgements are provided on the separate
-title page.
-\else
-\IfFileExists{author_declarations.tex}{\input{author_declarations.tex}}{\section*{Declarations}
-[Author contributions, funding, competing interests and AI-use declaration to be added.]}
-\fi

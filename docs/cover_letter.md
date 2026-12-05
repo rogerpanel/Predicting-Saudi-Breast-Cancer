@@ -5,12 +5,12 @@
 5 December 2026
 
 The Editor-in-Chief  
-*The Breast*
+*Breast Cancer Research and Treatment*
 
 Dear Editor,
 
 I submit the original article **"Predicting breast cancer grade from routine clinical data: external validation and transport to Saudi case-mix"** for
-consideration in *The Breast*.
+consideration in *Breast Cancer Research and Treatment*.
 
 **What the paper does.** Histological grade is central to breast cancer care, yet it is often
 missing from registry and trial records and is only moderately reproducible. I asked how much of
@@ -39,7 +39,7 @@ from several countries, and what such a model would predict under the case-mix o
 **Open data and reproducibility.** All data are public and are downloaded with recorded checksums;
 none are redistributed. One command regenerates every table, figure and number in the paper. The
 code, configuration, result files and unit tests are available at
-<https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer>. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Material.
+<https://github.com/rogerpanel/Predicting-Saudi-Breast-Cancer>. Reporting follows TRIPOD+AI and STROBE; both checklists are in the Supplementary Information.
 
 **Use of generative AI.** As declared in the manuscript, the analysis code was written, and the
 manuscript text was drafted and edited, with the assistance of a generative AI tool (Claude Code,
@@ -68,12 +68,8 @@ ORCID: 0000-0003-3387-6845
 
 | Item | File | Status |
 |---|---|---|
-| Title page (separate) | `paper/title_page.pdf` | built |
-| Manuscript (named) | `paper/main.pdf` | built |
-| Manuscript (anonymised, line-numbered) | `paper/manuscript_anonymised.pdf` | built |
-| Highlights | `paper/highlights.pdf` | built |
-| Graphical abstract | `paper/graphical_abstract.pdf` | built |
-| Supplementary Material (methods, results, tables, figures, TRIPOD+AI, STROBE) | final pages of the manuscript PDF | built; split into a separate file at upload if the system asks |
+| Manuscript, LaTeX with figures (title page included) | `dist/submission/1_manuscript_latex.zip` (`make submission`) | built |
+| Supplementary Information (methods, results, tables, figures, TRIPOD+AI, STROBE) | `dist/submission/2_ESM_1.pdf` | built |
 | Cover letter | `docs/submission/cover_letter.docx` (built from this file by `make docx`) | built |
 | Title page (Word) | `docs/submission/title_page.docx` | built |
 | Overleaf / reviewer archives | `make overleaf review` → `dist/` | built on demand |
